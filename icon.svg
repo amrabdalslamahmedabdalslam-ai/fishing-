@@ -1,0 +1,7 @@
+<svg height="128" width="128" xmlns="http://w3.org">
+  <rect width="128" height="128" rx="24" fill="#006994"/>
+  <ellipse cx="64" cy="64" rx="36" ry="22" fill="#FF8C00"/>
+  <polygon points="96,64 118,46 118,82" fill="#FF8C00"/>
+  <circle cx="44" cy="58" r="4" fill="#FFFFFF"/>
+  <circle cx="43" cy="58" r="2" fill="#000000"/>
+</svg>

@@ -1,0 +1,83 @@
+name: Build Godot 4.3 Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Export Android Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Debug Keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkey -v -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Download Godot 4.3.stable & Export Templates
+        run: |
+          GODOT_VERSION="4.3-stable"
+          wget -q "https://github.com{GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+          rm godot.zip
+
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q "https://github.com{GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -O templates.tpz
+          unzip -q templates.tpz -d temp_templates
+          mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          rm -rf templates.tpz temp_templates
+
+      - name: Configure Godot Editor Settings for Android
+        run: |
+          mkdir -p ~/.config/godot
+          cat << 'INNER_EOF' > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/debug_keystore = "/home/runner/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          INNER_EOF
+
+      - name: Import Assets & Export APK
+        run: |
+          mkdir -p build
+          godot --headless --import --quit
+          godot --headless --export-debug "Android" build/FishingFrenzy.apk
+
+      - name: Verify APK Output
+        run: |
+          if [ ! -f build/FishingFrenzy.apk ]; then
+            echo "Error: APK file was not generated!"
+            exit 1
+          fi
+          ls -lh build/FishingFrenzy.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishingFrenzy-Debug-APK
+          path: build/FishingFrenzy.apk
+          retention-days: 14
