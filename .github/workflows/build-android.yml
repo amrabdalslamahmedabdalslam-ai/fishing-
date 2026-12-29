@@ -34,20 +34,23 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Download Godot 4.3.stable & Export Templates
+      - name: Download Godot 4.3-stable & Export Templates via GH CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          GODOT_VERSION="4.3-stable"
-          wget -q "https://github.com{GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -O godot.zip
-          unzip -q godot.zip
-          mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
-          chmod +x /usr/local/bin/godot
-          rm godot.zip
+          gh release download 4.3-stable --repo godotengine/godot \
+            --pattern "Godot_v4.3-stable_linux.x86_64.zip" \
+            --pattern "Godot_v4.3-stable_export_templates.tpz"
+
+          unzip -q Godot_v4.3-stable_linux.x86_64.zip
+          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          rm Godot_v4.3-stable_linux.x86_64.zip
 
           mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          wget -q "https://github.com{GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz" -O templates.tpz
-          unzip -q templates.tpz -d temp_templates
+          unzip -q Godot_v4.3-stable_export_templates.tpz -d temp_templates
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
-          rm -rf templates.tpz temp_templates
+          rm -rf Godot_v4.3-stable_export_templates.tpz temp_templates
 
       - name: Configure Godot Editor Settings for Android
         run: |
