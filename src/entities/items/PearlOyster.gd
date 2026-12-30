@@ -4,6 +4,14 @@ class_name PearlOyster
 var is_open := false
 var timer := 2.5
 var has_pearl := true
+var tex: Texture2D
+var tex: Texture2D
+
+func _ready() -> void:
+	tex = load("res://assets/sprites/oyster.png")
+
+func _ready() -> void:
+	tex = load("res://assets/sprites/oyster.png")
 
 func setup(pos: Vector2) -> void:
 	global_position = pos
@@ -29,10 +37,10 @@ func collect_pearl() -> bool:
 	return false
 
 func _draw() -> void:
-	var shell_col := Color(0.45, 0.25, 0.55)
-	draw_arc(Vector2(0, 8), 32.0, 0, PI, 20, shell_col, 14.0)
-	var top_y := -18.0 if is_open else 4.0
-	draw_arc(Vector2(0, top_y), 32.0, PI, TAU, 20, shell_col.lightened(0.15), 14.0)
+	if tex:
+		var sy := 0.42 if is_open else 0.24
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.42, sy))
+		draw_texture(tex, Vector2(-90, -70))
 	if is_open and has_pearl:
-		draw_circle(Vector2(0, -2), 11.0, Color(0.95, 0.98, 1.0))
-		draw_circle(Vector2(-3, -5), 3.5, Color.WHITE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_circle(Vector2(0, -4), 9.0, Color.WHITE)

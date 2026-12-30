@@ -16,8 +16,12 @@ var magnet_timer := 0.0
 var eat_squash := 0.0
 var time_acc := 0.0
 var trail_bubbles := []
+var tex: Texture2D
+var tex: Texture2D
 
 func _ready() -> void:
+	tex = load("res://assets/sprites/player_fish.png")
+	tex = load("res://assets/sprites/player_fish.png")
 	EventBus.player_grew.connect(_on_player_grew)
 	_update_scale_for_tier(GameManager.player_tier)
 
@@ -87,33 +91,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for tb in trail_bubbles:
 		draw_circle(tb["p"], tb["r"], Color(0.85, 0.98, 1.0, tb["a"] * 0.5))
-	var rad := 26.0
-	var col := Color(0.4, 0.9, 1.0) if shock_timer > 0.0 else (Color(1.0, 0.85, 0.1) if GameManager.is_frenzy else Color(1.0, 0.42, 0.08))
-	var sx := facing * (1.0 + eat_squash * 0.22)
-	var sy := 1.0 - (eat_squash * 0.16)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
-	var wag := sin(time_acc * (22.0 if is_dashing else 14.0)) * rad * 0.28
-	var tail := PackedVector2Array([Vector2(-rad * 0.85, 0), Vector2(-rad * 1.7, -rad * 0.6 + wag), Vector2(-rad * 1.45, 0), Vector2(-rad * 1.7, rad * 0.6 + wag)])
-	draw_colored_polygon(tail, col.darkened(0.25))
-	var fin := PackedVector2Array([Vector2(-rad * 0.25, -rad * 0.55), Vector2(rad * 0.15, -rad * 1.12), Vector2(rad * 0.4, -rad * 0.52)])
-	draw_colored_polygon(fin, col.lightened(0.18))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx * 1.28, sy * 0.8))
-	draw_circle(Vector2.ZERO, rad, col)
-	draw_circle(Vector2(0, rad * 0.22), rad * 0.68, Color(1.0, 0.95, 0.82, 0.65))
-	draw_circle(Vector2(-rad * 0.1, -rad * 0.22), rad * 0.72, col.lightened(0.22))
-	# فم يفتح وقت الأكل أو الاندفاع
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
-	var mouth_open := clampf(eat_squash * 12.0 + (4.0 if is_dashing else 1.5), 1.0, 12.0)
-	var mouth := PackedVector2Array([Vector2(rad * 0.65, rad * 0.12), Vector2(rad * 1.22, rad * 0.12 - mouth_open), Vector2(rad * 1.22, rad * 0.12 + mouth_open)])
-	draw_colored_polygon(mouth, Color(0.35, 0.05, 0.08))
-	# زعنفة جانبية وخياشيم
-	draw_arc(Vector2(rad * 0.25, 0), rad * 0.42, -0.7, 0.7, 12, col.darkened(0.35), 2.2)
-	var pfin := PackedVector2Array([Vector2(0, rad * 0.1), Vector2(-rad * 0.35, rad * 0.55 + wag * 0.3), Vector2(rad * 0.15, rad * 0.45)])
-	draw_colored_polygon(pfin, col.lightened(0.25))
-	# عين ولمعة 2004
-	draw_circle(Vector2(rad * 0.58, -rad * 0.2), rad * 0.26, Color.WHITE)
-	draw_circle(Vector2(rad * 0.66, -rad * 0.2), rad * 0.13, Color.BLACK)
-	draw_circle(Vector2(rad * 0.62, -rad * 0.25), rad * 0.05, Color.WHITE)
+	if tex:
+		var wag := sin(time_acc * (22.0 if is_dashing else 14.0)) * 0.06
+		var sx := facing * 0.34 * (1.0 + eat_squash * 0.25)
+		var sy := 0.34 * (1.0 - eat_squash * 0.18 + wag)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
+		var mod := Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else Color.WHITE)
+		draw_texture(tex, Vector2(-128, -80), mod)
 	if has_shield:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_arc(Vector2.ZERO, rad * 1.48, 0, TAU, 28, Color(0.2, 0.9, 1.0, 0.85), 3.0)
+		draw_arc(Vector2.ZERO, 38.0, 0, TAU, 32, Color(0.2, 0.9, 1.0, 0.85), 3.5)

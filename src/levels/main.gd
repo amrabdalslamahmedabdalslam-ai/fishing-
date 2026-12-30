@@ -34,7 +34,7 @@ func _ready() -> void:
 	EventBus.player_damaged.connect(_on_player_damaged)
 	var hud := GameHUD.new()
 	var ctrl := Control.new()
-	ctrl.size = Vector2(1280, 720)
+	ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ctrl.draw.connect(hud._draw_ui.bind(ctrl))
 	hud.add_child(ctrl)

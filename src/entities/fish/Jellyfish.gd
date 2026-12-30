@@ -5,6 +5,14 @@ var time_acc := 0.0
 var base_x := 640.0
 var speed_y := 55.0
 var dir_y := -1.0
+var tex: Texture2D
+var tex: Texture2D
+
+func _ready() -> void:
+	tex = load("res://assets/sprites/jellyfish.png")
+
+func _ready() -> void:
+	tex = load("res://assets/sprites/jellyfish.png")
 
 func setup(pos: Vector2) -> void:
 	global_position = pos
@@ -23,9 +31,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var squ := sin(time_acc * 3.2) * 4.0
-	var col := Color(0.92, 0.45, 0.95, 0.82)
-	draw_arc(Vector2.ZERO, 22.0 + squ, PI, TAU, 18, col, 16.0)
-	for t in [-12.0, -4.0, 4.0, 12.0]:
-		var w := sin(time_acc * 6.0 + t) * 5.0
-		draw_line(Vector2(t, 4), Vector2(t + w, 28), Color(1.0, 0.75, 1.0, 0.75), 2.5)
+	if tex:
+		var squ := sin(time_acc * 3.2) * 0.06
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(0.35 + squ, 0.35 - squ))
+		draw_texture(tex, Vector2(-80, -100))

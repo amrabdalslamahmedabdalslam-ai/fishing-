@@ -109,8 +109,9 @@ func _process(delta: float) -> void:
 
 func _draw_ui(ctrl: Control) -> void:
 	var font := ThemeDB.fallback_font
-	ctrl.draw_rect(Rect2(0, 0, 1280, 68), Color(0.02, 0.12, 0.28, 0.86))
-	ctrl.draw_line(Vector2(0, 68), Vector2(1280, 68), Color(0.95, 0.78, 0.2), 3.0)
+	var vw := maxf(1280.0, ctrl.get_viewport_rect().size.x)
+	ctrl.draw_rect(Rect2(0, 0, vw, 68), Color(0.02, 0.12, 0.28, 0.86))
+	ctrl.draw_line(Vector2(0, 68), Vector2(vw, 68), Color(0.95, 0.78, 0.2), 3.0)
 
 	ctrl.draw_string(font, Vector2(24, 34), "النقاط: " + str(GameManager.score), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
 	ctrl.draw_string(font, Vector2(24, 58), "أعلى رقم: " + str(SaveManager.data["high_score"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.75, 0.9, 1.0))
@@ -142,7 +143,7 @@ func _draw_ui(ctrl: Control) -> void:
 
 	if state == "story" and story_idx < story_lines.size():
 		var line: Dictionary = story_lines[story_idx]
-		ctrl.draw_rect(Rect2(0, 0, 1280, 720), Color(0.01, 0.05, 0.14, 0.84))
+		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.84))
 		ctrl.draw_rect(Rect2(240, 210, 800, 355), Color(0.04, 0.16, 0.36, 0.96))
 		ctrl.draw_rect(Rect2(240, 210, 800, 355), line["col"], false, 4.0)
 		ctrl.draw_circle(Vector2(335, 315), 48.0, line["col"])
@@ -156,7 +157,7 @@ func _draw_ui(ctrl: Control) -> void:
 		ctrl.draw_string(font, Vector2(470, 523), s_btn, HORIZONTAL_ALIGNMENT_CENTER, 340, 25, Color.WHITE)
 		return
 	if state != "playing":
-		ctrl.draw_rect(Rect2(0, 0, 1280, 720), Color(0.01, 0.06, 0.16, 0.80))
+		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.06, 0.16, 0.80))
 		ctrl.draw_rect(Rect2(340, 170, 600, 370), Color(0.04, 0.18, 0.38, 0.96))
 		ctrl.draw_rect(Rect2(340, 170, 600, 370), Color(1.0, 0.82, 0.2), false, 4.0)
 		var title := "مغامرة أعماق البحار" if state == "menu" else ("اللعبة متوقفة" if state == "paused" else end_title)

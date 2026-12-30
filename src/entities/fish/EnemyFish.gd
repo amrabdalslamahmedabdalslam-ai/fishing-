@@ -12,6 +12,8 @@ var is_chasing := false
 var is_puffed := false
 var puff_timer := 0.0
 var player_ref: PlayerFish = null
+var textures := {}
+var textures := {}
 
 const SPECIES_DATA := {
 	1: {"tier": 1, "speed": 135.0, "pts": 15, "rad": 17.0, "col": Color(1.0, 0.82, 0.15)},
@@ -20,6 +22,12 @@ const SPECIES_DATA := {
 	4: {"tier": 2, "speed": 110.0, "pts": 60, "rad": 28.0, "col": Color(0.85, 0.55, 0.95)},
 	5: {"tier": 3, "speed": 190.0, "pts": 120, "rad": 42.0, "col": Color(0.92, 0.25, 0.32)}
 }
+
+func _ready() -> void:
+	textures = {1: load("res://assets/sprites/fish_1.png"), 2: load("res://assets/sprites/fish_2.png"), 3: load("res://assets/sprites/fish_3.png"), 4: load("res://assets/sprites/fish_puffer.png"), 5: load("res://assets/sprites/shark.png")}
+
+func _ready() -> void:
+	textures = {1: load("res://assets/sprites/fish_1.png"), 2: load("res://assets/sprites/fish_2.png"), 3: load("res://assets/sprites/fish_3.png"), 4: load("res://assets/sprites/fish_puffer.png"), 5: load("res://assets/sprites/shark.png")}
 
 func setup(sp_id: int, start_pos: Vector2, move_dir: float, p_node: PlayerFish) -> void:
 	species_id = clampi(sp_id, 1, 5)
@@ -77,25 +85,12 @@ func get_effective_tier() -> int:
 
 func _draw() -> void:
 	var d: Dictionary = SPECIES_DATA[species_id]
-	var rad: float = d["rad"] * (1.45 if is_puffed else 1.0)
-	var col: Color = Color(1.0, 0.35, 0.2) if is_puffed else d["col"]
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1.0))
-	var wag := sin(time_acc * 13.0 + phase) * rad * 0.25
-	var tail := PackedVector2Array([Vector2(-rad * 0.85, 0), Vector2(-rad * 1.65, -rad * 0.55 + wag), Vector2(-rad * 1.4, 0), Vector2(-rad * 1.65, rad * 0.55 + wag)])
-	draw_colored_polygon(tail, col.darkened(0.25))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir * 1.25, 0.8))
-	draw_circle(Vector2.ZERO, rad, col)
-	draw_circle(Vector2(0, rad * 0.2), rad * 0.65, Color(1, 1, 1, 0.35))
-	draw_circle(Vector2(-rad * 0.1, -rad * 0.2), rad * 0.72, col.lightened(0.22))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir, 1.0))
-	draw_arc(Vector2(rad * 0.22, 0), rad * 0.4, -0.65, 0.65, 10, col.darkened(0.35), 2.0)
-	if is_puffed:
-		for a in 8:
-			var ang := a * TAU / 8.0
-			draw_line(Vector2.from_angle(ang) * rad * 0.9, Vector2.from_angle(ang) * rad * 1.25, Color.WHITE, 2.5)
-	draw_circle(Vector2(rad * 0.52, -rad * 0.18), rad * 0.25, Color.WHITE)
-	draw_circle(Vector2(rad * 0.59, -rad * 0.18), rad * 0.12, Color.BLACK)
-	draw_circle(Vector2(rad * 0.56, -rad * 0.23), rad * 0.04, Color.WHITE)
+	var t: Texture2D = textures.get(species_id)
+	if t:
+		var sc: float = (d["rad"] / 68.0) * (1.45 if is_puffed else 1.0)
+		var wag := sin(time_acc * 13.0 + phase) * 0.05
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(dir * sc, sc + wag))
+		draw_texture(t, Vector2(-128, -80), Color(1.3, 0.7, 0.7) if is_puffed else Color.WHITE)
 	if is_chasing or is_puffed:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_string(ThemeDB.fallback_font, Vector2(-6, -rad - 10), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, Color.RED)
+		draw_string(ThemeDB.fallback_font, Vector2(-6, -d["rad"] - 14), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color.RED)
