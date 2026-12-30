@@ -280,6 +280,58 @@ func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 		ctrl.draw_string(font, Vector2(470, 523), s_btn, HORIZONTAL_ALIGNMENT_CENTER, 340, 25, Color.WHITE)
 		return
 
+	if state != "playing":
+		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.84))
+		ctrl.draw_rect(Rect2(290, 128, 700, 470), Color(0.04, 0.16, 0.34, 0.97))
+		ctrl.draw_rect(Rect2(290, 128, 700, 470), Color(1.0, 0.82, 0.2), false, 3.5)
+		var title := "مغامرة أعماق البحار" if state == "menu" else ("اللعبة متوقفة" if state == "paused" else end_title)
+		var sub := "أعلى رقم: " + str(SaveManager.data["high_score"]) + "  |  ميداليات: " + str(_count_done(0)) + "/10  |  عملات: " + str(ShopManager.get_coins()) if state == "menu" else ("مؤقت متوقف — اختار متابعة أو إعادة" if state == "paused" else end_sub)
+		var btn := "ابدأ اللعب" if state == "menu" else ("استكمال" if state == "paused" else "العب تاني")
+		if state == "menu" and tex_hero:
+			var fi := (Time.get_ticks_msec() / 120) % 8
+			var sk: Dictionary = ShopManager.get_active_data()
+			var hy := 134.0 + sin(Time.get_ticks_msec() * 0.004) * 5.0
+			ctrl.draw_texture_rect_region(tex_hero, Rect2(vw * 0.5 - 42, hy, 84, 84), Rect2((fi % 4) * 140, floori(fi / 4.0) * 140, 140, 140), sk["tint"])
+		var ty := 246.0 if state == "menu" else 212.0
+		ctrl.draw_string(font, Vector2(310, ty), title, HORIZONTAL_ALIGNMENT_CENTER, 660, 32, Color.GOLD)
+		ctrl.draw_string(font, Vector2(310, ty + 42), sub, HORIZONTAL_ALIGNMENT_CENTER, 660, 17, Color(0.85, 0.95, 1.0))
+		if state == "menu":
+			var snd_on := bool(SaveManager.data.get("sound_enabled", true))
+			ctrl.draw_rect(Rect2(900, 148, 68, 42), Color(0.15, 0.45, 0.25) if snd_on else Color(0.55, 0.18, 0.18))
+			ctrl.draw_rect(Rect2(900, 148, 68, 42), Color.WHITE, false, 1.5)
+			ctrl.draw_string(font, Vector2(900, 175), "صوت" if snd_on else "كتم", HORIZONTAL_ALIGNMENT_CENTER, 68, 15, Color.WHITE)
+			var max_st := int(SaveManager.data.get("unlocked_stage", 1))
+			for i in 3:
+				var r := Rect2(378 + i * 182, 315, 160, 44)
+				var unlocked := (i + 1) <= max_st
+				var col := Color(0.95, 0.65, 0.1) if selected_stage == (i + 1) else (Color(0.1, 0.32, 0.58) if unlocked else Color(0.2, 0.2, 0.25))
+				ctrl.draw_rect(r, col)
+				ctrl.draw_rect(r, Color.GOLD if selected_stage == (i + 1) else Color.WHITE, false, 2.0)
+				ctrl.draw_string(font, Vector2(r.position.x, r.position.y + 29), ("مرحلة " + str(i + 1)) if unlocked else "مقفول", HORIZONTAL_ALIGNMENT_CENTER, 160, 18, Color.WHITE)
+		else:
+			ctrl.draw_string(font, Vector2(310, 326), "ميداليات المرحلة: " + str(_count_done(GameManager.current_stage)) + "/3  |  الإجمالي: " + str(_count_done(0)) + "/10  |  عملات: " + str(ShopManager.get_coins()), HORIZONTAL_ALIGNMENT_CENTER, 660, 16, Color(0.75, 0.94, 1.0))
+		var mr := Rect2(440, 378, 198, 48)
+		ctrl.draw_rect(mr, Color(0.12, 0.34, 0.58))
+		ctrl.draw_rect(mr, Color.GOLD, false, 2.0)
+		ctrl.draw_string(font, Vector2(mr.position.x, mr.position.y + 31), "المهمات (" + str(_count_done(0)) + "/10)", HORIZONTAL_ALIGNMENT_CENTER, 198, 18, Color.GOLD)
+		var sr := Rect2(648, 378, 192, 48)
+		ctrl.draw_rect(sr, Color(0.52, 0.32, 0.12))
+		ctrl.draw_rect(sr, Color.GOLD, false, 2.0)
+		ctrl.draw_string(font, Vector2(sr.position.x, sr.position.y + 31), "المتجر (" + str(ShopManager.get_coins()) + ")", HORIZONTAL_ALIGNMENT_CENTER, 192, 18, Color.GOLD)
+		var pr := Rect2(440, 448, 400, 74)
+		ctrl.draw_rect(pr, Color(0.95, 0.55, 0.1))
+		ctrl.draw_rect(pr, Color.GOLD, false, 3.0)
+		ctrl.draw_string(font, Vector2(pr.position.x, pr.position.y + 47), btn, HORIZONTAL_ALIGNMENT_CENTER, 400, 28, Color.WHITE)
+		if state in ["paused", "win", "gameover"]:
+			var hb := Rect2(330, 534, 290, 44)
+			ctrl.draw_rect(hb, Color(0.12, 0.26, 0.48))
+			ctrl.draw_rect(hb, Color.WHITE, false, 1.5)
+			ctrl.draw_string(font, Vector2(hb.position.x, hb.position.y + 28), "القائمة الرئيسية", HORIZONTAL_ALIGNMENT_CENTER, 290, 17, Color.WHITE)
+			var rb := Rect2(660, 534, 290, 44)
+			ctrl.draw_rect(rb, Color(0.45, 0.22, 0.18))
+			ctrl.draw_rect(rb, Color.GOLD, false, 1.5)
+			ctrl.draw_string(font, Vector2(rb.position.x, rb.position.y + 28), "إعادة المرحلة", HORIZONTAL_ALIGNMENT_CENTER, 290, 17, Color.WHITE)
+
 func _draw_shop_modal(ctrl: Control, font: Font, vw: float) -> void:
 	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.86))
 	ctrl.draw_rect(Rect2(70, 96, 1140, 520), Color(0.04, 0.15, 0.33, 0.97))
