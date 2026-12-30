@@ -13,7 +13,6 @@ var is_puffed := false
 var puff_timer := 0.0
 var player_ref: PlayerFish = null
 var textures := {}
-var textures := {}
 
 const SPECIES_DATA := {
 	1: {"tier": 1, "speed": 135.0, "pts": 15, "rad": 17.0, "col": Color(1.0, 0.82, 0.15)},
@@ -22,9 +21,6 @@ const SPECIES_DATA := {
 	4: {"tier": 2, "speed": 110.0, "pts": 60, "rad": 28.0, "col": Color(0.85, 0.55, 0.95)},
 	5: {"tier": 3, "speed": 190.0, "pts": 120, "rad": 42.0, "col": Color(0.92, 0.25, 0.32)}
 }
-
-func _ready() -> void:
-	textures = {1: load("res://assets/sprites/fish_1.png"), 2: load("res://assets/sprites/fish_2.png"), 3: load("res://assets/sprites/fish_3.png"), 4: load("res://assets/sprites/fish_puffer.png"), 5: load("res://assets/sprites/shark.png")}
 
 func _ready() -> void:
 	textures = {1: load("res://assets/sprites/fish_1.png"), 2: load("res://assets/sprites/fish_2.png"), 3: load("res://assets/sprites/fish_3.png"), 4: load("res://assets/sprites/fish_puffer.png"), 5: load("res://assets/sprites/shark.png")}

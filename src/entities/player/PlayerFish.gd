@@ -17,7 +17,6 @@ var eat_squash := 0.0
 var time_acc := 0.0
 var trail_bubbles := []
 var tex: Texture2D
-var tex: Texture2D
 
 func _ready() -> void:
 	tex = load("res://assets/sprites/player_fish.png")

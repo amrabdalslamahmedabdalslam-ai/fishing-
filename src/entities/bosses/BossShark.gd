@@ -12,10 +12,6 @@ var time_acc := 0.0
 var flash_timer := 0.0
 var player_ref: PlayerFish = null
 var tex: Texture2D
-var tex: Texture2D
-
-func _ready() -> void:
-	tex = load("res://assets/sprites/shark.png")
 
 func _ready() -> void:
 	tex = load("res://assets/sprites/shark.png")

@@ -6,10 +6,6 @@ var base_x := 640.0
 var speed_y := 55.0
 var dir_y := -1.0
 var tex: Texture2D
-var tex: Texture2D
-
-func _ready() -> void:
-	tex = load("res://assets/sprites/jellyfish.png")
 
 func _ready() -> void:
 	tex = load("res://assets/sprites/jellyfish.png")

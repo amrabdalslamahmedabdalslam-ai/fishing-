@@ -5,10 +5,6 @@ var is_open := false
 var timer := 2.5
 var has_pearl := true
 var tex: Texture2D
-var tex: Texture2D
-
-func _ready() -> void:
-	tex = load("res://assets/sprites/oyster.png")
 
 func _ready() -> void:
 	tex = load("res://assets/sprites/oyster.png")
