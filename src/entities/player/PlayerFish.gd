@@ -65,7 +65,8 @@ func _physics_process(delta: float) -> void:
 	var wants_dash := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("ui_accept")
 	if wants_dash and stamina > 0.08:
 		is_dashing = true
-		stamina = max(0.0, stamina - delta * 0.65)
+		var st_m := float(ShopManager.get_active_data().get("stam_mult", 1.0))
+		stamina = max(0.0, stamina - delta * (0.65 / st_m))
 	else:
 		is_dashing = false
 		stamina = min(1.0, stamina + delta * 0.35)
@@ -74,7 +75,8 @@ func _physics_process(delta: float) -> void:
 	if DisplayServer.is_touchscreen_available():
 		target += touch_offset
 	var diff := target - global_position
-	var max_spd := base_speed * (0.35 if shock_timer > 0.0 else (dash_multiplier if is_dashing else 1.0))
+	var sk_m := float(ShopManager.get_active_data().get("spd_mult", 1.0))
+	var max_spd := base_speed * sk_m * (0.35 if shock_timer > 0.0 else (dash_multiplier if is_dashing else 1.0))
 	var desired := diff.limit_length(max_spd) if diff.length() > 10.0 else Vector2.ZERO
 	velocity = velocity.lerp(desired, 1.0 - exp(-(11.5 if desired.length() > 0.0 else 5.2) * delta))
 	global_position += velocity * delta
@@ -93,7 +95,8 @@ func _physics_process(delta: float) -> void:
 		var sx := visual_facing * base_sprite_sc * (1.0 + eat_squash * 0.28)
 		var sy := base_sprite_sc * (1.0 - eat_squash * 0.20)
 		sprite.scale = Vector2(sx, sy)
-		sprite.modulate = Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else Color.WHITE)
+		var sk: Dictionary = ShopManager.get_active_data()
+		sprite.modulate = Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else sk["tint"])
 	if fish_mat:
 		fish_mat.set_shader_parameter("frame_idx", float(sprite.frame))
 		fish_mat.set_shader_parameter("phase", swim_phase)
