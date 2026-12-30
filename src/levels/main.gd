@@ -62,7 +62,7 @@ func _process(delta: float) -> void:
 	if player.magnet_timer > 0.0:
 		for child in get_children():
 			if (child is EnemyFish and child.visible and child.get_effective_tier() <= GameManager.player_tier) or (child is PowerItem and child.visible):
-				var d := player.global_position - child.global_position
+				var d: Vector2 = player.global_position - child.global_position
 				if d.length() < 320.0:
 					child.global_position += d.normalized() * 360.0 * delta
 

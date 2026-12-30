@@ -9,6 +9,9 @@ var state := "menu" # menu, playing, paused, win, gameover
 var selected_stage := 1
 var end_title := ""
 var end_sub := ""
+var story_lines := []
+var story_idx := 0
+var story_after_win := false
 var toast_title := ""
 var toast_timer := 0.0
 
