@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	TestBootstrap.init_autoloads(root)
 	print("=== START PHASE 2 AUTOMATED TESTS ===")
 	var sh := load("res://assets/shaders/underwater.gdshader")
 	assert(sh != null, "Shader failed to load")

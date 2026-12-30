@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	TestBootstrap.init_autoloads(root)
 	print("=== START PHASE 5 AUTOMATED TESTS ===")
 	assert(load("res://src/autoload/AudioManager.gd") != null, "AudioManager failed")
 	var hud_sc := load("res://src/ui/GameHUD.gd")

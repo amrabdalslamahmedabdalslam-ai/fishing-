@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	TestBootstrap.init_autoloads(root)
 	print("=== START PHASE 4 AUTOMATED TESTS ===")
 	assert(load("res://src/entities/items/PowerItem.tscn") != null, "PowerItem failed")
 	var boss_sc: PackedScene = load("res://src/entities/bosses/BossShark.tscn")

@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
+	TestBootstrap.init_autoloads(root)
 	print("=== START PHASE 1 AUTOMATED TESTS ===")
 	var ps := PackedScene.new()
 	var n := Node2D.new()
