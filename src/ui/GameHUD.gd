@@ -175,16 +175,10 @@ func _input(event: InputEvent) -> void:
 				state = "playing"
 				get_tree().paused = false
 			elif state == "menu":
-				story_lines = StoryManager.INTRO_SCENES.get(selected_stage, [])
-				story_idx = 0
-				story_after_win = false
-				if story_lines.size() > 0:
-					state = "story"
-				else:
-					state = "playing"
-					get_tree().paused = false
-					AudioManager.play_sfx("start")
-					start_game_requested.emit(selected_stage)
+				state = "playing"
+				get_tree().paused = false
+				AudioManager.play_sfx("start")
+				start_game_requested.emit(selected_stage)
 			else:
 				get_tree().paused = false
 				state = "playing"
@@ -240,7 +234,7 @@ func _draw_ui(ctrl: Control) -> void:
 	ctrl.draw_rect(pb, Color(0.1, 0.25, 0.48))
 	ctrl.draw_rect(pb, Color.GOLD, false, 2.0)
 	ctrl.draw_string(font, Vector2(pb.position.x, 41), "II", HORIZONTAL_ALIGNMENT_CENTER, 50, 22, Color.WHITE)
-	if state == "playing":
+	if false:
 		var ms := _get_stage_missions(GameManager.current_stage)
 		ctrl.draw_rect(Rect2(14, 76, 268, 94), Color(0.02, 0.11, 0.24, 0.72))
 		ctrl.draw_rect(Rect2(14, 76, 268, 94), Color(0.95, 0.78, 0.2, 0.65), false, 1.5)
