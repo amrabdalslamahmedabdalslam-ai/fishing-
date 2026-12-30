@@ -15,17 +15,31 @@ var shock_timer := 0.0
 var has_shield := false
 var magnet_timer := 0.0
 var eat_squash := 0.0
-var time_acc := 0.0
+var swim_speed_cur := 8.5
+var swim_phase := 0.0
 var trail_bubbles := []
 var tex: Texture2D
+var sprite: Sprite2D
+var fish_mat: ShaderMaterial
 
 func _ready() -> void:
 	tex = load("res://assets/sprites/player_fish.png")
+	sprite = Sprite2D.new()
+	sprite.texture = tex
+	sprite.centered = true
+	var sh := load("res://assets/shaders/fish_swim.gdshader") as Shader
+	if sh:
+		fish_mat = ShaderMaterial.new()
+		fish_mat.shader = sh
+		fish_mat.set_shader_parameter("swim_speed", 0.0)
+		fish_mat.set_shader_parameter("outline_width", 1.8)
+		fish_mat.set_shader_parameter("shimmer_strength", 0.16)
+		sprite.material = fish_mat
+	add_child(sprite)
 	EventBus.player_grew.connect(_on_player_grew)
 	_update_scale_for_tier(GameManager.player_tier)
 
 func _physics_process(delta: float) -> void:
-	time_acc += delta
 	eat_squash = max(0.0, eat_squash - delta * 4.5)
 	if shock_timer > 0.0:
 		shock_timer -= delta
@@ -53,6 +67,7 @@ func _physics_process(delta: float) -> void:
 	var diff := target - global_position
 	var max_spd := base_speed * (0.35 if shock_timer > 0.0 else (dash_multiplier if is_dashing else 1.0))
 	var desired := diff.limit_length(max_spd) if diff.length() > 10.0 else Vector2.ZERO
+
 	velocity = velocity.lerp(desired, 1.0 - exp(-(11.5 if desired.length() > 0.0 else 5.2) * delta))
 	global_position += velocity * delta
 	global_position.x = clamp(global_position.x, 45.0, maxf(1280.0, get_viewport_rect().size.x) - 45.0)
@@ -62,6 +77,21 @@ func _physics_process(delta: float) -> void:
 		facing = sign(velocity.x)
 	visual_facing = lerpf(visual_facing, facing, 1.0 - exp(-14.0 * delta))
 	rotation = lerp_angle(rotation, clamp(velocity.y / 650.0, -0.35, 0.35) * facing, 1.0 - exp(-10.0 * delta))
+
+	var target_swim := 22.0 if is_dashing else (6.0 if shock_timer > 0.0 else (8.0 + (velocity.length() / base_speed) * 7.0))
+	swim_speed_cur = lerpf(swim_speed_cur, target_swim, 1.0 - exp(-8.0 * delta))
+	swim_phase = fmod(swim_phase + swim_speed_cur * delta, TAU)
+	if sprite:
+		var sx := visual_facing * 0.34 * (1.0 + eat_squash * 0.28)
+		var sy := 0.34 * (1.0 - eat_squash * 0.20)
+		sprite.scale = Vector2(sx, sy)
+		sprite.modulate = Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else Color.WHITE)
+	if fish_mat:
+		fish_mat.set_shader_parameter("phase", swim_phase)
+		fish_mat.set_shader_parameter("swim_amp", 0.068 if is_dashing else 0.042)
+		fish_mat.set_shader_parameter("flash_amount", 0.35 if shock_timer > 0.0 else (0.16 if GameManager.is_frenzy else 0.0))
+		fish_mat.set_shader_parameter("flash_color", Color(0.45, 0.95, 1.0) if shock_timer > 0.0 else Color(1.0, 0.92, 0.45))
+
 	if is_dashing and randf() < 0.45:
 		trail_bubbles.append({"p": Vector2(-28.0 * facing, randf_range(-8, 8)), "r": randf_range(2.5, 5.5), "a": 0.85})
 	for i in range(trail_bubbles.size() - 1, -1, -1):
@@ -91,13 +121,5 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for tb in trail_bubbles:
 		draw_circle(tb["p"], tb["r"], Color(0.85, 0.98, 1.0, tb["a"] * 0.5))
-	if tex:
-		var wag := sin(time_acc * (22.0 if is_dashing else 14.0)) * 0.06
-		var sx := visual_facing * 0.34 * (1.0 + eat_squash * 0.25)
-		var sy := 0.34 * (1.0 - eat_squash * 0.18 + wag)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
-		var mod := Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else Color.WHITE)
-		draw_texture(tex, Vector2(-128, -80), mod)
 	if has_shield:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		draw_arc(Vector2.ZERO, 38.0, 0, TAU, 32, Color(0.2, 0.9, 1.0, 0.85), 3.5)
