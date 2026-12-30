@@ -9,6 +9,7 @@ var state := "menu" # menu, playing, paused, missions, story, win, gameover
 var prev_state := "menu"
 var selected_stage := 1
 var missions_tab := 1
+var shop_page := 0
 var end_title := ""
 var end_sub := ""
 var story_lines := []
@@ -331,3 +332,44 @@ func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 		ctrl.draw_rect(pr, Color(0.95, 0.55, 0.1))
 		ctrl.draw_rect(pr, Color.GOLD, false, 3.0)
 		ctrl.draw_string(font, Vector2(pr.position.x, pr.position.y + 47), btn, HORIZONTAL_ALIGNMENT_CENTER, 400, 28, Color.WHITE)
+
+func _draw_shop_modal(ctrl: Control, font: Font, vw: float) -> void:
+	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.86))
+	ctrl.draw_rect(Rect2(70, 96, 1140, 520), Color(0.04, 0.15, 0.33, 0.97))
+	ctrl.draw_rect(Rect2(70, 96, 1140, 520), Color.GOLD, false, 3.5)
+	ctrl.draw_string(font, Vector2(90, 136), "متجر الأسماك (10 بطاقات)  |  رصيدك: " + str(ShopManager.get_coins()) + " عملة", HORIZONTAL_ALIGNMENT_CENTER, 1100, 25, Color.GOLD)
+	for p_i in 2:
+		var tr := Rect2(410 + p_i * 280, 152, 180, 36)
+		var act := (shop_page == p_i)
+		ctrl.draw_rect(tr, Color(0.95, 0.62, 0.1) if act else Color(0.1, 0.28, 0.5))
+		ctrl.draw_rect(tr, Color.GOLD if act else Color(0.65, 0.82, 0.95), false, 2.0)
+		ctrl.draw_string(font, Vector2(tr.position.x, tr.position.y + 24), "صفحة 1 (1-5)" if p_i == 0 else "صفحة 2 (6-10)", HORIZONTAL_ALIGNMENT_CENTER, 180, 16, Color.WHITE)
+	var active := ShopManager.get_active()
+	for i in 5:
+		var idx := shop_page * 5 + i
+		if idx >= ShopManager.SKIN_ORDER.size(): break
+		var sid: String = ShopManager.SKIN_ORDER[idx]
+		var d: Dictionary = ShopManager.SKINS[sid]
+		var owned := ShopManager.is_owned(sid)
+		var is_act := (active == sid)
+		var cr := Rect2(98 + i * 216, 206, 208, 294)
+		ctrl.draw_rect(cr, Color(0.06, 0.28, 0.22, 0.96) if is_act else Color(0.06, 0.2, 0.42, 0.95))
+		ctrl.draw_rect(cr, Color.GOLD if is_act else (Color(0.42, 1.0, 0.6) if owned else Color(0.5, 0.78, 1.0)), false, 2.5)
+		var rar := String(d["rarity"])
+		var rcol := Color(1.0, 0.82, 0.2) if rar == "أسطوري" else (Color(0.75, 0.55, 1.0) if rar == "ممتاز" else (Color(0.4, 0.9, 1.0) if rar == "نادر" else Color(0.8, 0.85, 0.9)))
+		ctrl.draw_string(font, Vector2(cr.position.x + 8, cr.position.y + 22), rar, HORIZONTAL_ALIGNMENT_CENTER, 192, 13, rcol)
+		if tex_hero:
+			var fi := (Time.get_ticks_msec() / 130) % 8
+			ctrl.draw_texture_rect_region(tex_hero, Rect2(cr.position.x + 54, cr.position.y + 28, 100, 100), Rect2((fi % 4) * 140, floori(fi / 4.0) * 140, 140, 140), d["tint"])
+		ctrl.draw_string(font, Vector2(cr.position.x + 6, cr.position.y + 148), String(d["name"]), HORIZONTAL_ALIGNMENT_CENTER, 196, 17, Color.GOLD if is_act else Color.WHITE)
+		ctrl.draw_string(font, Vector2(cr.position.x + 10, cr.position.y + 174), String(d["bio"]), HORIZONTAL_ALIGNMENT_CENTER, 188, 12, Color(0.82, 0.92, 1.0))
+		ctrl.draw_string(font, Vector2(cr.position.x + 6, cr.position.y + 226), "مُفعّل ✓" if is_act else ("مملوك" if owned else (str(d["price"]) + " عملة")), HORIZONTAL_ALIGNMENT_CENTER, 196, 15, Color(0.55, 1.0, 0.65) if owned else Color.GOLD)
+		var br := Rect2(cr.position.x + 8, 444, 192, 42)
+		var bcol := Color(0.18, 0.52, 0.34) if is_act else (Color(0.14, 0.44, 0.72) if owned else (Color(0.92, 0.56, 0.1) if ShopManager.get_coins() >= int(d["price"]) else Color(0.28, 0.3, 0.36)))
+		ctrl.draw_rect(br, bcol)
+		ctrl.draw_rect(br, Color.GOLD if is_act else Color.WHITE, false, 1.5)
+		ctrl.draw_string(font, Vector2(br.position.x, br.position.y + 27), "مُجهّز" if is_act else ("تجهيز" if owned else "شراء"), HORIZONTAL_ALIGNMENT_CENTER, 192, 17, Color.WHITE)
+	var cb := Rect2(490, 536, 300, 54)
+	ctrl.draw_rect(cb, Color(0.95, 0.55, 0.1))
+	ctrl.draw_rect(cb, Color.GOLD, false, 3.0)
+	ctrl.draw_string(font, Vector2(cb.position.x, cb.position.y + 36), "رجوع", HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color.WHITE)
