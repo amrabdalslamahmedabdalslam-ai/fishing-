@@ -93,3 +93,13 @@ jobs:
           name: FishingFrenzy-Windows-PC
           path: build/FishingFrenzy_PC.zip
           retention-days: 14
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: "Fishing Frenzy v1.0.${{ github.run_number }}"
+          prerelease: false
+          files: |
+            build/FishingFrenzy.apk
+            build/FishingFrenzy_PC.zip
