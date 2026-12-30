@@ -158,6 +158,17 @@ func _input(event: InputEvent) -> void:
 		if Rect2(440, 378, 400, 48).has_point(pos):
 			_open_missions(selected_stage if state == "menu" else GameManager.current_stage)
 			return
+		if state in ["paused", "win", "gameover"] and Rect2(330, 534, 290, 44).has_point(pos):
+			AudioManager.play_sfx("btn")
+			state = "menu"
+			get_tree().paused = true
+			return
+		if state in ["paused", "win", "gameover"] and Rect2(660, 534, 290, 44).has_point(pos):
+			AudioManager.play_sfx("start")
+			get_tree().paused = false
+			state = "playing"
+			restart_game_requested.emit(GameManager.current_stage)
+			return
 		if Rect2(440, 448, 400, 74).has_point(pos):
 			AudioManager.play_sfx("btn")
 			if state == "paused":
@@ -268,70 +279,6 @@ func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 		ctrl.draw_rect(Rect2(470, 480, 340, 68), Color.GOLD, false, 3.0)
 		ctrl.draw_string(font, Vector2(470, 523), s_btn, HORIZONTAL_ALIGNMENT_CENTER, 340, 25, Color.WHITE)
 		return
-	if state != "playing":
-		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.06, 0.16, 0.80))
-		ctrl.draw_rect(Rect2(310, 145, 660, 445), Color(0.04, 0.18, 0.38, 0.96))
-		ctrl.draw_rect(Rect2(310, 145, 660, 445), Color(1.0, 0.82, 0.2), false, 4.0)
-		var title := "مغامرة أعماق البحار" if state == "menu" else ("اللعبة متوقفة" if state == "paused" else end_title)
-		var sub := "اختر المرحلة وابدأ المغامرة!" if state == "menu" else ("اضغط استكمال للمتابعة" if state == "paused" else end_sub)
-		var btn := "ابدأ اللعب" if state == "menu" else ("استكمال" if state == "paused" else "العب تاني")
-		ctrl.draw_string(font, Vector2(330, 232), title, HORIZONTAL_ALIGNMENT_CENTER, 620, 32, Color.GOLD)
-		ctrl.draw_string(font, Vector2(330, 286), sub, HORIZONTAL_ALIGNMENT_CENTER, 620, 19, Color.WHITE)
-		if state == "menu":
-			var snd_on := bool(SaveManager.data.get("sound_enabled", true))
-			ctrl.draw_rect(Rect2(886, 165, 66, 42), Color(0.15, 0.45, 0.25) if snd_on else Color(0.55, 0.18, 0.18))
-			ctrl.draw_rect(Rect2(886, 165, 66, 42), Color.WHITE, false, 1.5)
-			ctrl.draw_string(font, Vector2(886, 192), "صوت" if snd_on else "كتم", HORIZONTAL_ALIGNMENT_CENTER, 66, 15, Color.WHITE)
-			var max_st := int(SaveManager.data.get("unlocked_stage", 1))
-			for i in 3:
-				var r := Rect2(378 + i * 182, 315, 160, 44)
-				var unlocked := (i + 1) <= max_st
-				var col := Color(0.95, 0.65, 0.1) if selected_stage == (i + 1) else (Color(0.1, 0.32, 0.58) if unlocked else Color(0.2, 0.2, 0.25))
-				ctrl.draw_rect(r, col)
-				ctrl.draw_rect(r, Color.GOLD if selected_stage == (i + 1) else Color.WHITE, false, 2.0)
-				ctrl.draw_string(font, Vector2(r.position.x, r.position.y + 29), ("مرحلة " + str(i + 1)) if unlocked else "مقفول", HORIZONTAL_ALIGNMENT_CENTER, 160, 18, Color.WHITE)
-		else:
-			ctrl.draw_string(font, Vector2(330, 344), "ميداليات المرحلة الحالية: " + str(_count_done(GameManager.current_stage)) + " / 3   |   الإجمالي: " + str(_count_done(0)) + " / 9", HORIZONTAL_ALIGNMENT_CENTER, 620, 17, Color(0.75, 0.94, 1.0))
-		var mr := Rect2(440, 378, 400, 48)
-		ctrl.draw_rect(mr, Color(0.12, 0.34, 0.58))
-		ctrl.draw_rect(mr, Color.GOLD, false, 2.0)
-		ctrl.draw_string(font, Vector2(mr.position.x, mr.position.y + 31), "المهمات والميداليات (" + str(_count_done(0)) + " / 9)", HORIZONTAL_ALIGNMENT_CENTER, 400, 19, Color.GOLD)
-		var pr := Rect2(440, 448, 400, 74)
-		ctrl.draw_rect(pr, Color(0.95, 0.55, 0.1))
-		ctrl.draw_rect(pr, Color.GOLD, false, 3.0)
-		ctrl.draw_string(font, Vector2(pr.position.x, pr.position.y + 47), btn, HORIZONTAL_ALIGNMENT_CENTER, 400, 28, Color.WHITE)
-	if state != "playing":
-		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.06, 0.16, 0.80))
-		ctrl.draw_rect(Rect2(310, 145, 660, 445), Color(0.04, 0.18, 0.38, 0.96))
-		ctrl.draw_rect(Rect2(310, 145, 660, 445), Color(1.0, 0.82, 0.2), false, 4.0)
-		var title := "مغامرة أعماق البحار" if state == "menu" else ("اللعبة متوقفة" if state == "paused" else end_title)
-		var sub := "اختر المرحلة وابدأ المغامرة!" if state == "menu" else ("اضغط استكمال للمتابعة" if state == "paused" else end_sub)
-		var btn := "ابدأ اللعب" if state == "menu" else ("استكمال" if state == "paused" else "العب تاني")
-		ctrl.draw_string(font, Vector2(330, 232), title, HORIZONTAL_ALIGNMENT_CENTER, 620, 32, Color.GOLD)
-		ctrl.draw_string(font, Vector2(330, 286), sub, HORIZONTAL_ALIGNMENT_CENTER, 620, 19, Color.WHITE)
-		if state == "menu":
-			var snd_on := bool(SaveManager.data.get("sound_enabled", true))
-			ctrl.draw_rect(Rect2(886, 165, 66, 42), Color(0.15, 0.45, 0.25) if snd_on else Color(0.55, 0.18, 0.18))
-			ctrl.draw_rect(Rect2(886, 165, 66, 42), Color.WHITE, false, 1.5)
-			ctrl.draw_string(font, Vector2(886, 192), "صوت" if snd_on else "كتم", HORIZONTAL_ALIGNMENT_CENTER, 66, 15, Color.WHITE)
-			var max_st := int(SaveManager.data.get("unlocked_stage", 1))
-			for i in 3:
-				var r := Rect2(378 + i * 182, 315, 160, 44)
-				var unlocked := (i + 1) <= max_st
-				var col := Color(0.95, 0.65, 0.1) if selected_stage == (i + 1) else (Color(0.1, 0.32, 0.58) if unlocked else Color(0.2, 0.2, 0.25))
-				ctrl.draw_rect(r, col)
-				ctrl.draw_rect(r, Color.GOLD if selected_stage == (i + 1) else Color.WHITE, false, 2.0)
-				ctrl.draw_string(font, Vector2(r.position.x, r.position.y + 29), ("مرحلة " + str(i + 1)) if unlocked else "مقفول", HORIZONTAL_ALIGNMENT_CENTER, 160, 18, Color.WHITE)
-		else:
-			ctrl.draw_string(font, Vector2(330, 344), "ميداليات المرحلة الحالية: " + str(_count_done(GameManager.current_stage)) + " / 3   |   الإجمالي: " + str(_count_done(0)) + " / 9", HORIZONTAL_ALIGNMENT_CENTER, 620, 17, Color(0.75, 0.94, 1.0))
-		var mr := Rect2(440, 378, 400, 48)
-		ctrl.draw_rect(mr, Color(0.12, 0.34, 0.58))
-		ctrl.draw_rect(mr, Color.GOLD, false, 2.0)
-		ctrl.draw_string(font, Vector2(mr.position.x, mr.position.y + 31), "المهمات والميداليات (" + str(_count_done(0)) + " / 9)", HORIZONTAL_ALIGNMENT_CENTER, 400, 19, Color.GOLD)
-		var pr := Rect2(440, 448, 400, 74)
-		ctrl.draw_rect(pr, Color(0.95, 0.55, 0.1))
-		ctrl.draw_rect(pr, Color.GOLD, false, 3.0)
-		ctrl.draw_string(font, Vector2(pr.position.x, pr.position.y + 47), btn, HORIZONTAL_ALIGNMENT_CENTER, 400, 28, Color.WHITE)
 
 func _draw_shop_modal(ctrl: Control, font: Font, vw: float) -> void:
 	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.86))
