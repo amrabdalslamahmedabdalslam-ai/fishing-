@@ -168,8 +168,11 @@ func _draw() -> void:
 			var sc: float = c["sc"]
 			var sway := sin(time_acc * 1.15 + c["phase"]) * 0.05
 			draw_set_transform(Vector2(c["x"] - px_off * 0.55, 656.0), sway, Vector2(sc, sc))
-			draw_texture(tex, Vector2(-90, -210), mid_tint)
+			pass # [REMOVED_CLASH] mid coral
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return
+	# [REMOVED_CLASH]
 	var sand_mix := 0.28 if cur_stage == 1 else (0.48 if cur_stage == 2 else 0.68)
 	_fill_ridge(sand_far_pts, vw, 646.0, 7.0, 0.007, px_off * 0.70, 1.0)
 	draw_colored_polygon(sand_far_pts, Color(0.76, 0.65, 0.40).lerp(bot_c, sand_mix + 0.18))

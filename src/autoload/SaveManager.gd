@@ -6,6 +6,9 @@ var data := {
 	"unlocked_stage": 1,
 	"total_fish_eaten": 0,
 	"total_medals": 0,
+	"coins": 0,
+	"owned_skins": ["classic"],
+	"active_skin": "classic",
 	"sound_enabled": true,
 	"achievements": {},
 	"completed_missions": {}

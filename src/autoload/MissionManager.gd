@@ -4,6 +4,7 @@ const MISSIONS := {
 	"s1_dash_hunt": {"stage": 1, "shape": "bolt", "type": "dash_eat", "target": 5, "reward": 200, "medal": 0, "title": "هجوم سريع", "desc": "كل 5 سمكات أثناء الاندفاع"},
 	"s1_speed_spree": {"stage": 1, "shape": "clock", "type": "timed_eat", "target": 7, "window": 18.0, "reward": 250, "medal": 1, "title": "تحدي السرعة", "desc": "كل 7 سمكات في 18 ثانية"},
 	"s1_treasure": {"stage": 1, "shape": "diamond", "type": "collect_any", "target": 3, "reward": 250, "medal": 2, "title": "صائد الكنوز", "desc": "اجمع 3 لآلئ أو قدرات"},
+	"s1_octopus_hunt": {"stage": 1, "shape": "target", "type": "species_eat", "species": 6, "target": 3, "reward": 300, "medal": 3, "title": "صياد الأخطبوط", "desc": "كل 3 أخطبوطات في البحر"},
 	"s2_puffer_hunter": {"stage": 2, "shape": "target", "type": "species_eat", "species": 4, "target": 3, "reward": 300, "medal": 0, "title": "قناص البافر", "desc": "كل 3 سمكات بافر"},
 	"s2_frenzy_twice": {"stage": 2, "shape": "star", "type": "frenzy_trigger", "target": 2, "reward": 350, "medal": 1, "title": "جنون الأعماق", "desc": "فعّل الهجوم الكاسح مرتين"},
 	"s2_clean_run": {"stage": 2, "shape": "shield", "type": "no_hit_streak", "target": 8, "reward": 350, "medal": 2, "title": "سباحة نظيفة", "desc": "كل 8 سمكات بدون ضرر"},

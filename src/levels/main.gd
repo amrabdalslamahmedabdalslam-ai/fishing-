@@ -178,6 +178,9 @@ func _on_player_area_entered(area: Area2D) -> void:
 			_spawn_ring(fpos, ecol, 46.0 + ftier * 10.0, 0.28, 3.2)
 			if ftier >= 2 or GameManager.is_frenzy:
 				_trigger_hitstop(32, 0.14)
+			var be := preload("res://src/effects/BiteEffect.gd").new()
+			add_child(be)
+			be.setup(fpos, player.facing, 0.72 + float(ftier) * 0.16)
 			EventBus.species_eaten.emit(fsp, player.is_dashing, fpos)
 			GameManager.register_eat(ftier, fpts, fpos)
 			ObjectPool.release(fish)
