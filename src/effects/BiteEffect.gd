@@ -19,10 +19,10 @@ func setup(pos: Vector2, facing: float = 1.0, sc: float = 1.0) -> void:
 		var ang := randf_range(-PI * 0.85, PI * 0.85)
 		var spd := randf_range(90.0, 210.0)
 		drops.append({
-		|"p": Vector2.ZERO,
-		|"v": Vector2(cos(ang), sin(ang)) * spd,
-		|"f": randi() % 5,
-		|"sz": randf_range(10.0, 18.0)
+			"p": Vector2.ZERO,
+			"v": Vector2(cos(ang), sin(ang)) * spd,
+			"f": randi() % 5,
+			"sz": randf_range(10.0, 18.0)
 		})
 
 func _process(delta: float) -> void:
@@ -44,6 +44,6 @@ func _draw() -> void:
 		draw_texture_rect_region(cump_tex, Rect2(-54, -34, 108, 67), src, Color(1, 1, 1, alpha))
 	if drop_tex:
 		for d in drops:
-		|var ds := Rect2(int(d["f"]) * 13, 0, 13, 13)
-		|var s: float = d["sz"] * (1.0 - ratio * 0.45)
-		|draw_texture_rect_region(drop_tex, Rect2(d["p"].x - s * 0.5, d["p"].y - s * 0.5, s, s), ds, Color(0.85, 0.96, 1.0, alpha))
+			var ds := Rect2(int(d["f"]) * 13, 0, 13, 13)
+			var s: float = d["sz"] * (1.0 - ratio * 0.45)
+			draw_texture_rect_region(drop_tex, Rect2(d["p"].x - s * 0.5, d["p"].y - s * 0.5, s, s), ds, Color(0.85, 0.96, 1.0, alpha))

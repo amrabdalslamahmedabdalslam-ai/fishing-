@@ -24,6 +24,7 @@ var tex_medals: Texture2D
 var tex_gold: Texture2D
 var tex_life: Texture2D
 var tex_coin: Texture2D
+var tex_hero: Texture2D
 
 func _ready() -> void:
 	layer = 10
@@ -32,6 +33,7 @@ func _ready() -> void:
 	if ResourceLoader.exists("res://assets/art/hud_gold.png"): tex_gold = load("res://assets/art/hud_gold.png")
 	if ResourceLoader.exists("res://assets/art/hud_life.png"): tex_life = load("res://assets/art/hud_life.png")
 	if ResourceLoader.exists("res://assets/art/gold_coin.png"): tex_coin = load("res://assets/art/gold_coin.png")
+	if ResourceLoader.exists("res://assets/art/playbfish.png"): tex_hero = load("res://assets/art/playbfish.png")
 	EventBus.stamina_updated.connect(func(r): stamina_ratio = r)
 	EventBus.stage_completed.connect(_on_stage_completed)
 	EventBus.game_over.connect(_on_game_over)
@@ -117,6 +119,17 @@ func _input(event: InputEvent) -> void:
 		elif Rect2(vw - 146, 12, 76, 44).has_point(pos) or Rect2(14, 76, 268, 94).has_point(pos):
 			_open_missions(GameManager.current_stage)
 		return
+	if state == "shop":
+		for p_i in 2:
+			if Rect2(410 + p_i * 280, 152, 180, 36).has_point(pos):
+				shop_page = p_i
+				AudioManager.play_sfx("btn")
+				return
+		if Rect2(490, 536, 300, 54).has_point(pos) or not Rect2(70, 96, 1140, 520).has_point(pos):
+			state = prev_state
+			get_tree().paused = (state != "playing")
+			AudioManager.play_sfx("btn")
+		return
 	if state == "missions":
 		for i in 3:
 			if Rect2(386 + i * 176, 166, 156, 38).has_point(pos):
@@ -155,8 +168,14 @@ func _input(event: InputEvent) -> void:
 				AudioManager.play_sfx("btn")
 				return
 	if state in ["menu", "paused", "win", "gameover"]:
-		if Rect2(440, 378, 400, 48).has_point(pos):
+		if Rect2(440, 378, 198, 48).has_point(pos):
 			_open_missions(selected_stage if state == "menu" else GameManager.current_stage)
+			return
+		if Rect2(648, 378, 192, 48).has_point(pos):
+			prev_state = state
+			state = "shop"
+			get_tree().paused = true
+			AudioManager.play_sfx("btn")
 			return
 		if state in ["paused", "win", "gameover"] and Rect2(330, 534, 290, 44).has_point(pos):
 			AudioManager.play_sfx("btn")
@@ -252,9 +271,11 @@ func _draw_ui(ctrl: Control) -> void:
 		ctrl.draw_rect(Rect2(vw * 0.5 - 230, 80, 460, 44), toast_col, false, 2.5)
 		ctrl.draw_string(font, Vector2(vw * 0.5 - 220, 109), toast_text, HORIZONTAL_ALIGNMENT_CENTER, 440, 19, toast_col)
 	_draw_overlays(ctrl, font, vw)
-	ctrl.draw_string(font, Vector2(cb.position.x, cb.position.y + 37), "رجوع", HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color.WHITE)
 
 func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
+	if state == "shop":
+		_draw_shop_modal(ctrl, font, vw)
+		return
 	if state == "missions":
 		_draw_missions_modal(ctrl, font, vw)
 		return
@@ -366,3 +387,57 @@ func _draw_shop_modal(ctrl: Control, font: Font, vw: float) -> void:
 	ctrl.draw_rect(cb, Color(0.95, 0.55, 0.1))
 	ctrl.draw_rect(cb, Color.GOLD, false, 3.0)
 	ctrl.draw_string(font, Vector2(cb.position.x, cb.position.y + 36), "رجوع", HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color.WHITE)
+
+func _draw_shape_icon(ctrl: Control, shape: String, c: Vector2, r: float, col: Color) -> void:
+	match shape:
+		"bolt": ctrl.draw_colored_polygon(PackedVector2Array([c+Vector2(r*0.15,-r),c+Vector2(-r*0.65,r*0.1),c+Vector2(r*0.05,r*0.1),c+Vector2(-r*0.15,r),c+Vector2(r*0.65,-r*0.1),c+Vector2(-r*0.05,-r*0.1)]), col)
+		"clock":
+			ctrl.draw_arc(c, r*0.9, 0.0, TAU, 16, col, 2.0)
+			ctrl.draw_line(c, c+Vector2(0,-r*0.55), col, 2.0)
+			ctrl.draw_line(c, c+Vector2(r*0.42,0), col, 2.0)
+		"diamond": ctrl.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-r),c+Vector2(r*0.85,0),c+Vector2(0,r),c+Vector2(-r*0.85,0)]), col)
+		"target":
+			ctrl.draw_arc(c, r*0.9, 0.0, TAU, 16, col, 2.0)
+			ctrl.draw_arc(c, r*0.45, 0.0, TAU, 12, col, 1.5)
+			ctrl.draw_circle(c, r*0.2, col)
+		"star":
+			var pts := PackedVector2Array()
+			for i in 10:
+				var a := -PI*0.5+float(i)*(PI/5.0)
+				pts.append(c+Vector2(cos(a),sin(a))*(r if i%2==0 else r*0.45))
+			ctrl.draw_colored_polygon(pts, col)
+		"shield": ctrl.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-r),c+Vector2(r*0.82,-r*0.45),c+Vector2(r*0.65,r*0.35),c+Vector2(0,r),c+Vector2(-r*0.65,r*0.35),c+Vector2(-r*0.82,-r*0.45)]), col)
+		"crown": ctrl.draw_colored_polygon(PackedVector2Array([c+Vector2(-r*0.85,r*0.6),c+Vector2(-r*0.9,-r*0.45),c+Vector2(-r*0.35,0),c+Vector2(0,-r*0.85),c+Vector2(r*0.35,0),c+Vector2(r*0.9,-r*0.45),c+Vector2(r*0.85,r*0.6)]), col)
+		_: ctrl.draw_circle(c, r*0.75, col)
+
+func _draw_missions_modal(ctrl: Control, font: Font, vw: float) -> void:
+	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.86))
+	ctrl.draw_rect(Rect2(190, 105, 900, 510), Color(0.04, 0.15, 0.33, 0.97))
+	ctrl.draw_rect(Rect2(190, 105, 900, 510), Color.GOLD, false, 3.5)
+	ctrl.draw_string(font, Vector2(210, 148), "المهمات والميداليات (" + str(_count_done(0)) + "/10)", HORIZONTAL_ALIGNMENT_CENTER, 860, 26, Color.GOLD)
+	for i in 3:
+		var tr := Rect2(386 + i * 176, 166, 156, 38)
+		var act := (missions_tab == (i + 1))
+		ctrl.draw_rect(tr, Color(0.95, 0.62, 0.1) if act else Color(0.1, 0.28, 0.5))
+		ctrl.draw_rect(tr, Color.GOLD if act else Color(0.65, 0.82, 0.95), false, 2.0)
+		ctrl.draw_string(font, Vector2(tr.position.x, tr.position.y + 25), "مرحلة " + str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 156, 17, Color.WHITE)
+	var ms := _get_stage_missions(missions_tab)
+	var ch: float = 68.0 if ms.size() <= 4 else 54.0
+	for i in ms.size():
+		var mm: Dictionary = ms[i]
+		var ry: float = 218.0 + float(i) * (ch + 9.0)
+		var done := bool(mm["done"])
+		var ratio := 1.0 if done else clampf(float(mm["progress"]) / maxf(1.0, float(mm["target"])), 0.0, 1.0)
+		var mr := Rect2(226, ry, 828, ch)
+		ctrl.draw_rect(mr, Color(0.07, 0.3, 0.22, 0.95) if done else Color(0.06, 0.2, 0.42, 0.95))
+		ctrl.draw_rect(Rect2(mr.position.x + 2, mr.position.y + 2, (mr.size.x - 4.0) * ratio, mr.size.y - 4.0), Color(0.18, 0.56, 0.34, 0.45) if done else Color(0.14, 0.46, 0.76, 0.4))
+		ctrl.draw_rect(mr, Color.GOLD if done else Color(0.5, 0.78, 1.0), false, 2.0)
+		_draw_shape_icon(ctrl, String(mm["shape"]), Vector2(262, ry + ch * 0.5), 16.0, Color.GOLD if done else Color(0.75, 0.94, 1.0))
+		ctrl.draw_string(font, Vector2(294, ry + 26), String(mm["title"]), HORIZONTAL_ALIGNMENT_LEFT, 520, 20, Color(0.55, 1.0, 0.65) if done else Color.WHITE)
+		ctrl.draw_string(font, Vector2(294, ry + 50), String(mm["desc"]), HORIZONTAL_ALIGNMENT_LEFT, 560, 15, Color(0.84, 0.93, 1.0))
+		ctrl.draw_string(font, Vector2(860, ry + 28), "مكتملة ✓" if done else (str(mm["progress"]) + " / " + str(mm["target"])), HORIZONTAL_ALIGNMENT_RIGHT, 174, 18, Color.GOLD if done else Color.WHITE)
+		ctrl.draw_string(font, Vector2(860, ry + 51), "+" + str(mm["reward"]) + " نقطة", HORIZONTAL_ALIGNMENT_RIGHT, 174, 14, Color(1.0, 0.88, 0.45))
+	var cb := Rect2(490, 536, 300, 56)
+	ctrl.draw_rect(cb, Color(0.95, 0.55, 0.1))
+	ctrl.draw_rect(cb, Color.GOLD, false, 3.0)
+	ctrl.draw_string(font, Vector2(cb.position.x, cb.position.y + 37), "رجوع", HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color.WHITE)
