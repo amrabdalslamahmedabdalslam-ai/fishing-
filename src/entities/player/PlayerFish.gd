@@ -7,6 +7,7 @@ class_name PlayerFish
 
 var velocity := Vector2.ZERO
 var facing := 1.0
+var visual_facing := 1.0
 var stamina := 1.0
 var is_dashing := false
 var invulnerable_timer := 0.0
@@ -19,7 +20,6 @@ var trail_bubbles := []
 var tex: Texture2D
 
 func _ready() -> void:
-	tex = load("res://assets/sprites/player_fish.png")
 	tex = load("res://assets/sprites/player_fish.png")
 	EventBus.player_grew.connect(_on_player_grew)
 	_update_scale_for_tier(GameManager.player_tier)
@@ -53,14 +53,15 @@ func _physics_process(delta: float) -> void:
 	var diff := target - global_position
 	var max_spd := base_speed * (0.35 if shock_timer > 0.0 else (dash_multiplier if is_dashing else 1.0))
 	var desired := diff.limit_length(max_spd) if diff.length() > 10.0 else Vector2.ZERO
-	velocity = velocity.lerp(desired, 1.0 - exp(-12.0 * delta))
+	velocity = velocity.lerp(desired, 1.0 - exp(-(11.5 if desired.length() > 0.0 else 5.2) * delta))
 	global_position += velocity * delta
-	global_position.x = clamp(global_position.x, 45.0, 1235.0)
+	global_position.x = clamp(global_position.x, 45.0, maxf(1280.0, get_viewport_rect().size.x) - 45.0)
 	global_position.y = clamp(global_position.y, 85.0, 680.0)
 
 	if abs(velocity.x) > 14.0:
 		facing = sign(velocity.x)
-	rotation = clamp(velocity.y / 650.0, -0.35, 0.35) * facing
+	visual_facing = lerpf(visual_facing, facing, 1.0 - exp(-14.0 * delta))
+	rotation = lerp_angle(rotation, clamp(velocity.y / 650.0, -0.35, 0.35) * facing, 1.0 - exp(-10.0 * delta))
 	if is_dashing and randf() < 0.45:
 		trail_bubbles.append({"p": Vector2(-28.0 * facing, randf_range(-8, 8)), "r": randf_range(2.5, 5.5), "a": 0.85})
 	for i in range(trail_bubbles.size() - 1, -1, -1):
@@ -92,7 +93,7 @@ func _draw() -> void:
 		draw_circle(tb["p"], tb["r"], Color(0.85, 0.98, 1.0, tb["a"] * 0.5))
 	if tex:
 		var wag := sin(time_acc * (22.0 if is_dashing else 14.0)) * 0.06
-		var sx := facing * 0.34 * (1.0 + eat_squash * 0.25)
+		var sx := visual_facing * 0.34 * (1.0 + eat_squash * 0.25)
 		var sy := 0.34 * (1.0 - eat_squash * 0.18 + wag)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
 		var mod := Color(0.5, 0.95, 1.0) if shock_timer > 0.0 else (Color(1.25, 1.15, 0.7) if GameManager.is_frenzy else Color.WHITE)
