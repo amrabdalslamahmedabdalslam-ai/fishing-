@@ -1,6 +1,15 @@
 extends Node
 
 signal fish_eaten(tier: int, points: int, world_pos: Vector2)
+signal species_eaten(species_id: int, was_dashing: bool, world_pos: Vector2)
+signal item_collected(item_type: int, world_pos: Vector2)
+signal oyster_pearl_collected(world_pos: Vector2)
+signal player_shocked()
+signal boss_hit(remaining_hp: int)
+signal boss_defeated(bonus_points: int)
+signal run_started(stage_id: int)
+signal mission_updated(mission_id: String, progress: int, target: int)
+signal mission_completed(mission_id: String, title: String, reward: int)
 signal player_grew(new_stage: int, growth_percent: float)
 signal player_damaged(remaining_lives: int)
 signal combo_updated(combo_count: int, is_frenzy: bool)

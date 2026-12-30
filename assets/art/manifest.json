@@ -1,0 +1,162 @@
+{
+  "fish1": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 32,
+    "ch": 32,
+    "kb": 15
+  },
+  "fish2": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 32,
+    "ch": 32,
+    "kb": 16
+  },
+  "fish3": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 68,
+    "ch": 68,
+    "kb": 54
+  },
+  "fish4": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 108,
+    "ch": 111,
+    "kb": 133
+  },
+  "fish5": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 308,
+    "ch": 214,
+    "kb": 431
+  },
+  "fish6": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 308,
+    "ch": 214,
+    "kb": 402
+  },
+  "playfish": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 56,
+    "ch": 56,
+    "kb": 39
+  },
+  "playmfish": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 88,
+    "ch": 88,
+    "kb": 82
+  },
+  "playbfish": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 140,
+    "ch": 140,
+    "kb": 175
+  },
+  "jellyfish": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 134,
+    "ch": 188,
+    "kb": 262
+  },
+  "gold_coin": {
+    "cols": 4,
+    "rows": 2,
+    "frames": 8,
+    "cw": 60,
+    "ch": 60,
+    "kb": 11
+  },
+  "medals": {
+    "cols": 4,
+    "rows": 1,
+    "frames": 4,
+    "cw": 147,
+    "ch": 206,
+    "kb": 78
+  },
+  "water_drop": {
+    "cols": 5,
+    "rows": 1,
+    "frames": 5,
+    "cw": 13,
+    "ch": 13,
+    "kb": 1
+  },
+  "shield_icon": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "cw": 42,
+    "ch": 42,
+    "kb": 3
+  },
+  "shield_bubble": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "cw": 136,
+    "ch": 136,
+    "kb": 22
+  },
+  "starfish": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "cw": 71,
+    "ch": 72,
+    "kb": 6
+  },
+  "hud_life": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "cw": 109,
+    "ch": 44,
+    "kb": 3
+  },
+  "hud_gold": {
+    "cols": 1,
+    "rows": 1,
+    "frames": 1,
+    "cw": 109,
+    "ch": 44,
+    "kb": 3
+  },
+  "octopus": {
+    "cols": 3,
+    "rows": 1,
+    "frames": 3,
+    "cw": 32,
+    "ch": 32,
+    "kb": 5
+  },
+  "cump": {
+    "cols": 5,
+    "rows": 1,
+    "frames": 5,
+    "cw": 108,
+    "ch": 67,
+    "kb": 57
+  }
+}

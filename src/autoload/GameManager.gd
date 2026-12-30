@@ -20,6 +20,7 @@ func reset_run(stage_id: int = 1) -> void:
 	combo = 0
 	combo_timer = 0.0
 	is_frenzy = false
+	EventBus.run_started.emit(stage_id)
 
 func _process(delta: float) -> void:
 	if combo_timer > 0.0:

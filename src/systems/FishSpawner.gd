@@ -21,17 +21,15 @@ func _process(delta: float) -> void:
 
 func spawn_one(inside_screen: bool = false) -> void:
 	var fish := ObjectPool.acquire("enemy_fish", container_ref) as EnemyFish
-	if not fish:
-		return
+	if not fish: return
 	var roll := randf()
 	var sp_id := 1
 	if GameManager.player_tier == 1:
-		sp_id = 1 if roll < 0.45 else (2 if roll < 0.78 else (3 if roll < 0.93 else 5))
+		sp_id = 1 if roll < 0.40 else (2 if roll < 0.68 else (6 if roll < 0.80 else (3 if roll < 0.93 else 5)))
 	elif GameManager.player_tier == 2:
-		sp_id = 2 if roll < 0.30 else (3 if roll < 0.62 else (4 if roll < 0.85 else 5))
+		sp_id = 2 if roll < 0.22 else (6 if roll < 0.34 else (3 if roll < 0.62 else (4 if roll < 0.86 else 5)))
 	else:
-		sp_id = 3 if roll < 0.35 else (4 if roll < 0.65 else 5)
+		sp_id = 3 if roll < 0.28 else (4 if roll < 0.56 else (6 if roll < 0.68 else 5))
 	var dir := 1.0 if randf() > 0.5 else -1.0
 	var x := randf_range(90.0, 1190.0) if inside_screen else (-90.0 if dir > 0 else 1370.0)
-	var y := randf_range(95.0, 655.0)
-	fish.setup(sp_id, Vector2(x, y), dir, player_ref)
+	fish.setup(sp_id, Vector2(x, randf_range(95.0, 655.0)), dir, player_ref)

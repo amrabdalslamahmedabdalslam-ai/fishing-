@@ -5,8 +5,10 @@ var data := {
 	"high_score": 0,
 	"unlocked_stage": 1,
 	"total_fish_eaten": 0,
+	"total_medals": 0,
 	"sound_enabled": true,
-	"achievements": {}
+	"achievements": {},
+	"completed_missions": {}
 }
 
 func _ready() -> void:

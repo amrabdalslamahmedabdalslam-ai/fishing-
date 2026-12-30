@@ -16,31 +16,28 @@ var puff_timer := 0.0
 var puff_visual := 1.0
 var swim_speed_cur := 9.0
 var swim_phase := 0.0
+var anim_t := 0.0
+var nf := 8
 var player_ref: PlayerFish = null
 var textures := {}
 var sprite: Sprite2D
 var fish_mat: ShaderMaterial
 
 const SPECIES_DATA := {
-	1: {"tier": 1, "speed": 135.0, "pts": 15, "rad": 17.0, "col": Color(1.0, 0.82, 0.15)},
-	2: {"tier": 1, "speed": 165.0, "pts": 25, "rad": 19.0, "col": Color(0.25, 0.92, 0.72)},
-	3: {"tier": 2, "speed": 145.0, "pts": 45, "rad": 27.0, "col": Color(0.35, 0.72, 1.0)},
-	4: {"tier": 2, "speed": 110.0, "pts": 60, "rad": 28.0, "col": Color(0.85, 0.55, 0.95)},
-	5: {"tier": 3, "speed": 190.0, "pts": 120, "rad": 42.0, "col": Color(0.92, 0.25, 0.32)}
+	1: {"tier": 1, "speed": 135.0, "pts": 15, "rad": 17.0, "path": "res://assets/art/fish1.png", "hf": 4, "vf": 2, "nf": 8, "sc": 1.38, "ol": 0.75},
+	2: {"tier": 1, "speed": 165.0, "pts": 25, "rad": 19.0, "path": "res://assets/art/fish2.png", "hf": 4, "vf": 2, "nf": 8, "sc": 1.56, "ol": 0.75},
+	3: {"tier": 2, "speed": 145.0, "pts": 45, "rad": 27.0, "path": "res://assets/art/fish3.png", "hf": 4, "vf": 2, "nf": 8, "sc": 1.08, "ol": 1.0},
+	4: {"tier": 2, "speed": 110.0, "pts": 60, "rad": 28.0, "path": "res://assets/art/fish4.png", "hf": 4, "vf": 2, "nf": 8, "sc": 0.74, "ol": 1.25},
+	5: {"tier": 3, "speed": 190.0, "pts": 120, "rad": 42.0, "path": "res://assets/art/fish5.png", "hf": 4, "vf": 2, "nf": 8, "sc": 0.46, "ol": 2.2},
+	6: {"tier": 1, "speed": 118.0, "pts": 35, "rad": 18.0, "path": "res://assets/art/octopus.png", "hf": 3, "vf": 1, "nf": 3, "sc": 1.48, "ol": 0.75}
 }
 
 func _ready() -> void:
-	textures = {
-		1: load("res://assets/sprites/fish_1.png"),
-		2: load("res://assets/sprites/fish_2.png"),
-		3: load("res://assets/sprites/fish_3.png"),
-		4: load("res://assets/sprites/fish_puffer.png"),
-		5: load("res://assets/sprites/shark.png")
-	}
+	for k in SPECIES_DATA.keys():
+		textures[k] = load(String(SPECIES_DATA[k]["path"]))
 	sprite = Sprite2D.new()
 	sprite.centered = true
 	sprite.show_behind_parent = true
-	sprite.texture = textures.get(species_id)
 	var sh := load("res://assets/shaders/fish_swim.gdshader") as Shader
 	if sh:
 		fish_mat = ShaderMaterial.new()
@@ -51,16 +48,21 @@ func _ready() -> void:
 	add_child(sprite)
 
 func setup(sp_id: int, start_pos: Vector2, move_dir: float, p_node: PlayerFish) -> void:
-	species_id = clampi(sp_id, 1, 5)
+	species_id = clampi(sp_id, 1, 6)
 	var d: Dictionary = SPECIES_DATA[species_id]
-	tier = d["tier"]
-	base_speed = d["speed"]
-	points = d["pts"]
+	tier = int(d["tier"])
+	base_speed = float(d["speed"])
+	points = int(d["pts"])
+	nf = int(d["nf"])
+	var hf := int(d["hf"])
+	var vf := int(d["vf"])
+	var base_sc := float(d["sc"])
 	global_position = start_pos
 	dir = move_dir
 	visual_dir = dir
 	phase = randf() * TAU
 	swim_phase = phase
+	anim_t = randf() * float(nf)
 	swim_speed_cur = 9.0
 	player_ref = p_node
 	is_chasing = false
@@ -68,19 +70,23 @@ func setup(sp_id: int, start_pos: Vector2, move_dir: float, p_node: PlayerFish) 
 	is_puffed = false
 	puff_visual = 1.0
 	puff_timer = randf_range(1.0, 3.0)
-	var base_sc: float = d["rad"] / 68.0
 	if sprite:
 		sprite.texture = textures.get(species_id)
+		sprite.hframes = hf
+		sprite.vframes = vf
+		sprite.frame = clampi(int(anim_t), 0, nf - 1)
 		sprite.scale = Vector2(visual_dir * base_sc, base_sc)
 		sprite.rotation = 0.0
 		sprite.modulate = Color.WHITE
 	if fish_mat:
-		fish_mat.set_shader_parameter("outline_width", clampf(0.55 / base_sc, 1.4, 2.2))
+		fish_mat.set_shader_parameter("hframes", float(hf))
+		fish_mat.set_shader_parameter("vframes", float(vf))
+		fish_mat.set_shader_parameter("frame_idx", float(sprite.frame))
+		fish_mat.set_shader_parameter("outline_width", float(d["ol"]))
 		fish_mat.set_shader_parameter("flash_amount", 0.0)
 		fish_mat.set_shader_parameter("phase", swim_phase)
 	var shape := $CollisionShape2D.shape as CircleShape2D
-	if shape:
-		shape.radius = d["rad"] * 0.85
+	if shape: shape.radius = float(d["rad"]) * 0.85
 
 func _physics_process(delta: float) -> void:
 	time_acc += delta
@@ -113,18 +119,22 @@ func _physics_process(delta: float) -> void:
 		ObjectPool.release(self)
 		return
 	visual_dir = lerpf(visual_dir, dir, 1.0 - exp(-12.0 * delta))
-	puff_visual = lerpf(puff_visual, 1.45 if is_puffed else 1.0, 1.0 - exp(-10.0 * delta))
+	puff_visual = lerpf(puff_visual, 1.42 if is_puffed else 1.0, 1.0 - exp(-10.0 * delta))
 	var d: Dictionary = SPECIES_DATA[species_id]
-	var sc: float = (d["rad"] / 68.0) * puff_visual
+	var sc := float(d["sc"]) * puff_visual
 	var target_swim := 6.0 if is_puffed else (18.5 if (is_chasing or is_fleeing) else (8.5 + (base_speed / 160.0) * 3.0))
-	var target_amp := 0.024 if is_puffed else (0.062 if (is_chasing or is_fleeing) else 0.040)
+	var target_amp := 0.010 if species_id == 6 else (0.012 if is_puffed else (0.030 if (is_chasing or is_fleeing) else 0.018))
 	swim_speed_cur = lerpf(swim_speed_cur, target_swim, 1.0 - exp(-8.0 * delta))
 	swim_phase = fmod(swim_phase + swim_speed_cur * delta, TAU)
+	var fps := 6.0 if species_id == 6 else clampf(swim_speed_cur * 1.05, 5.5, 20.0)
+	anim_t = fmod(anim_t + delta * fps, float(nf))
 	if sprite:
+		sprite.frame = clampi(int(anim_t), 0, nf - 1)
 		sprite.scale = Vector2(visual_dir * sc, sc)
 		sprite.rotation = lerp_angle(sprite.rotation, sin(time_acc * 3.8 + phase) * 0.09 * visual_dir, 1.0 - exp(-10.0 * delta))
 		sprite.modulate = Color(1.25, 0.72, 0.72) if is_puffed else Color.WHITE
 	if fish_mat:
+		fish_mat.set_shader_parameter("frame_idx", float(sprite.frame))
 		fish_mat.set_shader_parameter("phase", swim_phase)
 		fish_mat.set_shader_parameter("swim_amp", target_amp)
 		fish_mat.set_shader_parameter("flash_amount", 0.25 if is_puffed else 0.0)
@@ -138,4 +148,4 @@ func _draw() -> void:
 	var d: Dictionary = SPECIES_DATA[species_id]
 	if is_chasing or is_puffed:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		draw_string(ThemeDB.fallback_font, Vector2(-6, -d["rad"] - 14), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color.RED)
+		draw_string(ThemeDB.fallback_font, Vector2(-6, -float(d["rad"]) - 14), "!", HORIZONTAL_ALIGNMENT_CENTER, -1, 24, Color.RED)

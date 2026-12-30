@@ -2,6 +2,8 @@ extends Node2D
 class_name OceanEnvironment
 
 var bg_rect: ColorRect
+var bg_sprite: Sprite2D
+var bg_textures := {}
 var mat: ShaderMaterial
 var time_acc := 0.0
 var cur_stage := 1
@@ -32,6 +34,13 @@ func _ready() -> void:
 	mat.shader = load("res://assets/shaders/underwater.gdshader")
 	bg_rect.material = mat
 	add_child(bg_rect)
+	for i in range(1, 4):
+		var bp := "res://assets/bg/bg%d.jpg" % i
+		if ResourceLoader.exists(bp): bg_textures[i] = load(bp)
+	bg_sprite = Sprite2D.new()
+	bg_sprite.centered = true
+	bg_sprite.show_behind_parent = true
+	add_child(bg_sprite)
 	set_stage_theme(GameManager.current_stage)
 	for i in 15:
 		corals_mid.append({"x": i * 135.0 - 160.0, "sc": randf_range(0.36, 0.56), "pink": i % 3 == 0, "phase": randf() * TAU})
@@ -44,6 +53,8 @@ func set_stage_theme(stage_id: int) -> void:
 	if mat:
 		mat.set_shader_parameter("top_color", STAGE_PALETTES[cur_stage][0])
 		mat.set_shader_parameter("bottom_color", STAGE_PALETTES[cur_stage][1])
+	if bg_sprite and bg_textures.has(cur_stage):
+		bg_sprite.texture = bg_textures[cur_stage]
 
 func _init_particles() -> void:
 	var snow := CPUParticles2D.new()
@@ -116,6 +127,15 @@ func _process(delta: float) -> void:
 		if is_instance_valid(p):
 			target_px = clampf((p.global_position.x - 640.0) * 0.22, -160.0, 160.0)
 	px_off = lerpf(px_off, target_px, 1.0 - exp(-5.0 * delta))
+	if bg_sprite and bg_sprite.texture:
+		var vsz := get_viewport_rect().size
+		var tsz := bg_sprite.texture.get_size()
+		var vw := maxf(1280.0, vsz.x)
+		var vh := maxf(720.0, vsz.y)
+		if tsz.x > 0.0 and tsz.y > 0.0:
+			var bsc := maxf((vw + 260.0) / tsz.x, (vh + 80.0) / tsz.y)
+			bg_sprite.scale = Vector2(bsc, bsc)
+			bg_sprite.position = Vector2(vw * 0.5 - px_off * 0.22, vh * 0.5)
 	queue_redraw()
 
 func _fill_ridge(arr: PackedVector2Array, vw: float, base_y: float, amp: float, freq: float, shift: float, ph: float) -> void:
@@ -133,15 +153,15 @@ func _draw() -> void:
 	var top_c: Color = pal[0]
 	var bot_c: Color = pal[1]
 	var far_col := bot_c.lerp(top_c, 0.28)
-	far_col.a = 0.72
+	far_col.a = 0.24
 	_fill_ridge(ridge_far, vw, 515.0, 58.0, 0.0042, px_off * 0.25, 0.0)
 	draw_colored_polygon(ridge_far, far_col)
 	var mid_col := bot_c.lerp(top_c, 0.14)
-	mid_col.a = 0.88
+	mid_col.a = 0.30
 	_fill_ridge(ridge_mid, vw, 590.0, 36.0, 0.0062, px_off * 0.45, 2.1)
 	draw_colored_polygon(ridge_mid, mid_col)
 	var mid_tint := bot_c.lerp(Color(0.85, 0.96, 1.0), 0.35)
-	mid_tint.a = 0.58
+	mid_tint.a = 0.38
 	for c in corals_mid:
 		var tex := tex_pink if c["pink"] else tex_green
 		if tex:

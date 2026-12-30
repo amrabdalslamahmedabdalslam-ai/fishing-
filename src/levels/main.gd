@@ -162,6 +162,7 @@ func _on_player_area_entered(area: Area2D) -> void:
 		_spawn_burst(ipos, bcol, 210.0, 0.65)
 		_spawn_ring(ipos, bcol, 62.0, 0.32, 3.5)
 		_spawn_text(ipos, msg, Color.CYAN)
+		EventBus.item_collected.emit(it.item_type, ipos)
 		ObjectPool.release(it)
 	elif area is EnemyFish and area.visible:
 		var fish := area as EnemyFish
@@ -169,6 +170,7 @@ func _on_player_area_entered(area: Area2D) -> void:
 			var fpos := fish.global_position
 			var ftier := fish.tier
 			var fpts := fish.points
+			var fsp := fish.species_id
 			player.trigger_eat_feedback()
 			shake = maxf(shake, 4.5 if not GameManager.is_frenzy else 6.0)
 			var ecol := Color(1.0, 0.92, 0.45) if GameManager.is_frenzy else Color(0.75, 0.96, 1.0)
@@ -176,6 +178,7 @@ func _on_player_area_entered(area: Area2D) -> void:
 			_spawn_ring(fpos, ecol, 46.0 + ftier * 10.0, 0.28, 3.2)
 			if ftier >= 2 or GameManager.is_frenzy:
 				_trigger_hitstop(32, 0.14)
+			EventBus.species_eaten.emit(fsp, player.is_dashing, fpos)
 			GameManager.register_eat(ftier, fpts, fpos)
 			ObjectPool.release(fish)
 		elif player.invulnerable_timer <= 0.0:
@@ -187,7 +190,7 @@ func _on_player_area_entered(area: Area2D) -> void:
 			GameManager.score += 250
 			_spawn_burst(oy.global_position, Color(1.0, 0.95, 0.65), 240.0, 0.72)
 			_spawn_ring(oy.global_position, Color.GOLD, 84.0, 0.40, 4.5)
-			AudioManager.play_tone(580.0, 1050.0, 0.2)
+			EventBus.oyster_pearl_collected.emit(oy.global_position)
 			_spawn_text(oy.global_position + Vector2(0, -35), "لؤلؤة المحار +250!", Color.GOLD)
 	elif area is Jellyfish:
 		if player.shock_timer <= 0.0 and player.invulnerable_timer <= 0.0:
@@ -202,7 +205,7 @@ func _on_player_area_entered(area: Area2D) -> void:
 				_trigger_hitstop(65, 0.10)
 				_flash(Color(0.75, 0.45, 1.0), 0.24)
 				_spawn_burst(player.global_position, Color(0.8, 0.5, 1.0), 220.0, 0.65)
-				AudioManager.play_tone(180.0, 90.0, 0.3)
+				EventBus.player_shocked.emit()
 				_spawn_text(player.global_position + Vector2(0, -40), "اتكهربت! حاسب من القنديل!", Color(0.85, 0.5, 1.0))
 	elif area is BossShark:
 		var b := area as BossShark
@@ -215,7 +218,10 @@ func _on_player_area_entered(area: Area2D) -> void:
 			_spawn_burst(bpos, Color(1.0, 0.86, 0.32), 290.0, 0.82)
 			_spawn_ring(bpos, Color.GOLD, 115.0, 0.38, 5.5)
 			_spawn_text(bpos, "ضربة معلم!", Color.GOLD)
+			var old_hp := b.hp
 			b.take_hit()
+			if b.hp < old_hp:
+				EventBus.boss_hit.emit(maxi(0, b.hp))
 		elif player.invulnerable_timer <= 0.0:
 			_handle_player_hit()
 
@@ -302,6 +308,7 @@ func _on_boss_defeated(bonus: int) -> void:
 	_spawn_burst(bp, Color.GOLD, 340.0, 0.95)
 	_spawn_ring(bp, Color.GOLD, 180.0, 0.55, 7.0)
 	GameManager.score += bonus
+	EventBus.boss_defeated.emit(bonus)
 	SaveManager.record_score(GameManager.score)
 	_spawn_text(Vector2(640, 320), "عاش يا بطل! هزمت الزعيم +1000", Color.GOLD)
 	EventBus.stage_completed.emit(GameManager.current_stage, GameManager.score)
