@@ -70,7 +70,7 @@ jobs:
         run: |
           mkdir -p build/pc
           godot --headless --import --quit
-          godot --headless --script tests/test_phase1.gd
+          godot --headless --path . res://tests/test_phase1.tscn
           godot --headless --export-debug "Android" build/FishingFrenzy.apk
           godot --headless --export-release "Windows Desktop" build/pc/FishingFrenzy.exe
           cd build/pc && zip -r ../FishingFrenzy_PC.zip . && cd ../..
