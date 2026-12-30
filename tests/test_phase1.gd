@@ -11,7 +11,7 @@ func _init() -> void:
 	ps.pack(n)
 	n.free()
 	pool.register_pool("test_fish", ps, 5, root)
-	var a := pool.acquire("test_fish", root)
+	var a: Node = pool.acquire("test_fish", root)
 	assert(a != null and pool.get_active_count("test_fish") == 1, "Pool acquire failed")
 	pool.release(a)
 	assert(pool.get_active_count("test_fish") == 0, "Pool release failed")
