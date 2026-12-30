@@ -1,7 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
-	TestBootstrap.init_autoloads(root)
+	preload("res://tests/TestBootstrap.gd").init_autoloads(root)
 	print("=== START PHASE 3 AUTOMATED TESTS ===")
 	var f_scene: PackedScene = load("res://src/entities/fish/EnemyFish.tscn")
 	assert(f_scene != null, "EnemyFish scene failed to load")

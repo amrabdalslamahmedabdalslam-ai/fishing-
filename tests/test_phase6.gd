@@ -1,7 +1,7 @@
 extends SceneTree
 
 func _init() -> void:
-	TestBootstrap.init_autoloads(root)
+	preload("res://tests/TestBootstrap.gd").init_autoloads(root)
 	print("=== START PHASE 6 INTEGRATION TESTS ===")
 	AchievementManager.unlock("first_bite")
 	assert(SaveManager.data["achievements"].get("first_bite", false), "Achievement save failed")
