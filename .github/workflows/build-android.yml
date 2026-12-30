@@ -1,4 +1,4 @@
-name: Build Godot 4.3 Android APK
+name: Build Godot 4.3 Android & PC
 
 on:
   push:
@@ -9,8 +9,8 @@ permissions:
   contents: write
 
 jobs:
-  build-apk:
-    name: Export Android Debug APK
+  build-game:
+    name: Export Android APK & Windows EXE
     runs-on: ubuntu-latest
 
     steps:
@@ -36,7 +36,7 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
-      - name: Download Godot 4.3-stable & Export Templates via GH CLI
+      - name: Download Godot 4.3-stable & Export Templates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -54,7 +54,7 @@ jobs:
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           rm -rf Godot_v4.3-stable_export_templates.tpz temp_templates
 
-      - name: Configure Godot Editor Settings for Android
+      - name: Configure Godot Editor Settings
         run: |
           mkdir -p ~/.config/godot
           cat << 'INNER_EOF' > ~/.config/godot/editor_settings-4.3.tres
@@ -66,23 +66,30 @@ jobs:
           export/android/debug_keystore_pass = "android"
           INNER_EOF
 
-      - name: Import Assets & Export APK
+      - name: Import Assets & Export Android + Windows
         run: |
-          mkdir -p build
+          mkdir -p build/pc
           godot --headless --import --quit
           godot --headless --export-debug "Android" build/FishingFrenzy.apk
+          godot --headless --export-release "Windows Desktop" build/pc/FishingFrenzy.exe
+          cd build/pc && zip -r ../FishingFrenzy_PC.zip . && cd ../..
 
-      - name: Verify APK Output
+      - name: Verify Outputs
         run: |
-          if [ ! -f build/FishingFrenzy.apk ]; then
-            echo "Error: APK file was not generated!"
-            exit 1
-          fi
-          ls -lh build/FishingFrenzy.apk
+          test -f build/FishingFrenzy.apk
+          test -f build/FishingFrenzy_PC.zip
+          ls -lh build/FishingFrenzy.apk build/FishingFrenzy_PC.zip
 
-      - name: Upload APK Artifact
+      - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: FishingFrenzy-Debug-APK
           path: build/FishingFrenzy.apk
+          retention-days: 14
+
+      - name: Upload Windows PC ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishingFrenzy-Windows-PC
+          path: build/FishingFrenzy_PC.zip
           retention-days: 14
