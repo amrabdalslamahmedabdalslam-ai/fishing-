@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-game:
-    name: Export Android APK & Windows EXE
+    name: Export Android APK/AAB & Windows EXE
     runs-on: ubuntu-latest
 
     steps:
@@ -36,6 +36,13 @@ jobs:
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
+      - name: Decode Release Keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.TERMUX2 }}
+        run: |
+          echo "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
+
       - name: Download Godot 4.3-stable & Export Templates
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -54,38 +61,72 @@ jobs:
           mv temp_templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           rm -rf Godot_v4.3-stable_export_templates.tpz temp_templates
 
+      - name: Install Godot 4.3 Android Build Template
+        run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.3.stable"
+          if [ ! -d "android/build" ]; then
+            mkdir -p android/build
+            unzip -q -o "$TEMPLATE_DIR/android_source.zip" -d android/build
+            echo "4.3.stable" > android/.build_version
+            chmod +x android/build/gradlew || true
+          fi
+
+      - name: Cache Gradle Packages & Wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-godot43-${{ hashFiles('android/build/**/*.gradle', 'android/build/**/*.gradle.kts', 'android/build/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-godot43-
+
       - name: Configure Godot Editor Settings
         run: |
           mkdir -p ~/.config/godot
-          cat << 'INNER_EOF' > ~/.config/godot/editor_settings-4.3.tres
+          cat << INNER_EOF > ~/.config/godot/editor_settings-4.3.tres
           [gd_resource type="EditorSettings" format=3]
           [resource]
           export/android/android_sdk_path = "/usr/local/lib/android/sdk"
-          export/android/debug_keystore = "/home/runner/.android/debug.keystore"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           INNER_EOF
 
-      - name: Import Assets & Export Android + Windows
+      - name: Import Assets & Export Android (APK + AAB) + Windows
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p build/pc
           godot --headless --import --quit
           godot --headless tests/TestRunner.tscn
           godot --headless --export-debug "Android" build/FishingFrenzy.apk
+          godot --headless --export-release "Android Play Store" build/FishingFrenzy.aab
           godot --headless --export-release "Windows Desktop" build/pc/FishingFrenzy.exe
           cd build/pc && zip -r ../FishingFrenzy_PC.zip . && cd ../..
 
       - name: Verify Outputs
         run: |
           test -f build/FishingFrenzy.apk
+          test -f build/FishingFrenzy.aab
           test -f build/FishingFrenzy_PC.zip
-          ls -lh build/FishingFrenzy.apk build/FishingFrenzy_PC.zip
+          ls -lh build/FishingFrenzy.apk build/FishingFrenzy.aab build/FishingFrenzy_PC.zip
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
           name: FishingFrenzy-Debug-APK
           path: build/FishingFrenzy.apk
+          retention-days: 14
+
+      - name: Upload Android AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: FishingFrenzy-PlayStore-AAB
+          path: build/FishingFrenzy.aab
           retention-days: 14
 
       - name: Upload Windows PC ZIP
@@ -103,4 +144,5 @@ jobs:
           prerelease: false
           files: |
             build/FishingFrenzy.apk
+            build/FishingFrenzy.aab
             build/FishingFrenzy_PC.zip
