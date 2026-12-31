@@ -47,7 +47,10 @@ func _ready() -> void:
 		fish_mat.set_shader_parameter("swim_speed", 0.0)
 		fish_mat.set_shader_parameter("hframes", 4.0)
 		fish_mat.set_shader_parameter("vframes", 2.0)
-		fish_mat.set_shader_parameter("shimmer_strength", 0.16)
+		fish_mat.set_shader_parameter("shimmer_strength", 0.22)
+		fish_mat.set_shader_parameter("countershade", 0.22)
+		fish_mat.set_shader_parameter("sat_boost", 1.10)
+		fish_mat.set_shader_parameter("contrast_boost", 1.07)
 		sprite.material = fish_mat
 	add_child(sprite)
 	EventBus.player_grew.connect(_on_player_grew)

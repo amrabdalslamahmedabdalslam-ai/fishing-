@@ -34,8 +34,11 @@ func _ready() -> void:
 		fish_mat.set_shader_parameter("swim_speed", 0.0)
 		fish_mat.set_shader_parameter("hframes", 4.0)
 		fish_mat.set_shader_parameter("vframes", 2.0)
-		fish_mat.set_shader_parameter("outline_width", 1.5)
-		fish_mat.set_shader_parameter("shimmer_strength", 0.18)
+		fish_mat.set_shader_parameter("outline_width", 0.75)
+		fish_mat.set_shader_parameter("shimmer_strength", 0.24)
+		fish_mat.set_shader_parameter("countershade", 0.24)
+		fish_mat.set_shader_parameter("sat_boost", 1.08)
+		fish_mat.set_shader_parameter("contrast_boost", 1.08)
 		sprite.material = fish_mat
 	add_child(sprite)
 

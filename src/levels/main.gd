@@ -24,8 +24,8 @@ func _ready() -> void:
 	env = OceanEnvironment.new()
 	add_child(env)
 	env.set_stage_theme(st)
-	ObjectPool.register_pool("floating_text", preload("res://src/ui/FloatingText.tscn"), 14, self)
-	ObjectPool.register_pool("power_item", preload("res://src/entities/items/PowerItem.tscn"), 8, self)
+	ObjectPool.register_pool("floating_text", preload("res://src/ui/FloatingText.tscn"), 28, self, 40)
+	ObjectPool.register_pool("power_item", preload("res://src/entities/items/PowerItem.tscn"), 16, self, 24)
 	player = preload("res://src/entities/player/PlayerFish.tscn").instantiate()
 	player.global_position = Vector2(640, 360)
 	add_child(player)
@@ -139,6 +139,8 @@ func _spawn_burst(pos: Vector2, col: Color, spd: float = 185.0, sc: float = 0.62
 	p.emitting = true
 
 func _spawn_ring(pos: Vector2, col: Color, max_r: float = 68.0, dur: float = 0.32, w: float = 4.0) -> void:
+	if rings.size() >= 24:
+		rings.pop_front()
 	rings.append({"p": fx_layer.to_local(pos), "r": 10.0, "max_r": max_r, "t": 0.0, "dur": dur, "col": col, "w": w})
 	fx_dirty = true
 

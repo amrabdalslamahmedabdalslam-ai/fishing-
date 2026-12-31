@@ -8,11 +8,13 @@ func _prune(arr: Array) -> void:
 		if not is_instance_valid(n) or n.is_queued_for_deletion():
 			arr.remove_at(i)
 
-func register_pool(key: String, scene: PackedScene, prewarm_count: int = 10, parent: Node = null) -> void:
+func register_pool(key: String, scene: PackedScene, prewarm_count: int = 10, parent: Node = null, max_size: int = 0) -> void:
 	if not _pools.has(key):
-		_pools[key] = {"scene": scene, "inactive": [], "active": []}
+		_pools[key] = {"scene": scene, "inactive": [], "active": [], "max_size": max_size}
 	var pool: Dictionary = _pools[key]
 	pool["scene"] = scene
+	if max_size > 0:
+		pool["max_size"] = max_size
 	var ina: Array = pool["inactive"]
 	var act: Array = pool["active"]
 	var tp: Node = parent if parent != null else self
@@ -21,9 +23,11 @@ func register_pool(key: String, scene: PackedScene, prewarm_count: int = 10, par
 			var n = arr[i]
 			if not is_instance_valid(n) or n.is_queued_for_deletion() or n.get_parent() != tp:
 				arr.remove_at(i)
-	var need: int = maxi(0, prewarm_count - (ina.size() + act.size()))
+	var cap: int = int(pool.get("max_size", 0))
+	var target_pre: int = mini(prewarm_count, cap) if cap > 0 else prewarm_count
+	var need: int = maxi(0, target_pre - (ina.size() + act.size()))
 	for i in need:
-		var obj = scene.instantiate()
+		var obj: Node = scene.instantiate()
 		obj.set_meta("_pool_key", key)
 		obj.visible = false
 		obj.process_mode = Node.PROCESS_MODE_DISABLED
@@ -36,17 +40,20 @@ func acquire(key: String, parent: Node = null) -> Node:
 	var pool: Dictionary = _pools[key]
 	var ina: Array = pool["inactive"]
 	var act: Array = pool["active"]
-	var obj = null
+	_prune(act)
+	var obj: Node = null
 	while ina.size() > 0:
 		var cand = ina.pop_back()
 		if is_instance_valid(cand) and not cand.is_queued_for_deletion():
 			obj = cand
 			break
 	if obj == null:
+		var cap: int = int(pool.get("max_size", 0))
+		if cap > 0 and act.size() >= cap:
+			return null
 		obj = pool["scene"].instantiate()
 		obj.set_meta("_pool_key", key)
-		var tp: Node = parent if parent != null else self
-		tp.add_child(obj)
+		(parent if parent != null else self).add_child(obj)
 	act.append(obj)
 	obj.visible = true
 	obj.process_mode = Node.PROCESS_MODE_INHERIT
@@ -79,3 +86,11 @@ func get_active_count(key: String) -> int:
 	var act: Array = _pools[key]["active"]
 	_prune(act)
 	return act.size()
+
+func get_pool_stats(key: String) -> Dictionary:
+	if not _pools.has(key):
+		return {"active": 0, "inactive": 0, "max": 0}
+	var pool: Dictionary = _pools[key]
+	_prune(pool["active"])
+	_prune(pool["inactive"])
+	return {"active": pool["active"].size(), "inactive": pool["inactive"].size(), "max": int(pool.get("max_size", 0))}
