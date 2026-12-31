@@ -39,7 +39,14 @@ func _ready() -> void:
 	EventBus.game_over.connect(_on_game_over)
 	EventBus.mission_completed.connect(_on_mission_completed)
 	AchievementManager.achievement_unlocked.connect(_on_ach_unlocked)
-	get_tree().paused = true
+	var max_st := clampi(int(SaveManager.data.get("unlocked_stage", 1)), 1, 3)
+	selected_stage = clampi(int(Engine.get_meta("selected_stage", 1)), 1, max_st)
+	if bool(Engine.get_meta("auto_start_run", false)):
+		Engine.set_meta("auto_start_run", false)
+		state = "playing"
+		get_tree().paused = false
+	else:
+		get_tree().paused = true
 
 func _queue_toast(txt: String, col: Color) -> void:
 	if toast_timer <= 0.0:
@@ -62,6 +69,7 @@ func _on_stage_completed(st: int, sc: int) -> void:
 	story_after_win = true
 	state = "story" if story_lines.size() > 0 else "win"
 	var next_st := mini(3, st + 1)
+	selected_stage = next_st
 	if next_st > int(SaveManager.data.get("unlocked_stage", 1)):
 		SaveManager.data["unlocked_stage"] = next_st
 		SaveManager.save_game()
@@ -169,7 +177,7 @@ func _input(event: InputEvent) -> void:
 					start_game_requested.emit(selected_stage)
 		return
 	if state == "menu":
-		if Rect2(886, 165, 66, 42).has_point(pos):
+		if Rect2(900, 148, 68, 42).has_point(pos):
 			SaveManager.data["sound_enabled"] = not bool(SaveManager.data.get("sound_enabled", true))
 			SaveManager.save_game()
 			AudioManager.apply_sound_setting()
@@ -213,10 +221,11 @@ func _input(event: InputEvent) -> void:
 				AudioManager.play_sfx("start")
 				start_game_requested.emit(selected_stage)
 			else:
+				var target_st := mini(3, GameManager.current_stage + 1) if state == "win" else GameManager.current_stage
 				get_tree().paused = false
 				state = "playing"
 				AudioManager.play_sfx("start")
-				restart_game_requested.emit(selected_stage)
+				restart_game_requested.emit(target_st)
 
 func _process(delta: float) -> void:
 	if toast_timer > 0.0:
@@ -262,7 +271,7 @@ func _draw_ui(ctrl: Control) -> void:
 	ctrl.draw_rect(mb, Color(0.16, 0.36, 0.56))
 	ctrl.draw_rect(mb, Color.GOLD, false, 2.0)
 	ctrl.draw_string(font, Vector2(mb.position.x, 31), "مهمات", HORIZONTAL_ALIGNMENT_CENTER, 76, 15, Color.GOLD)
-	ctrl.draw_string(font, Vector2(mb.position.x, 49), str(_count_done(GameManager.current_stage)) + "/3", HORIZONTAL_ALIGNMENT_CENTER, 76, 13, Color.WHITE)
+	ctrl.draw_string(font, Vector2(mb.position.x, 49), str(_count_done(GameManager.current_stage)) + "/" + str(4 if GameManager.current_stage == 1 else 3), HORIZONTAL_ALIGNMENT_CENTER, 76, 13, Color.WHITE)
 	var pb := Rect2(vw - 62, 12, 50, 44)
 	ctrl.draw_rect(pb, Color(0.1, 0.25, 0.48))
 	ctrl.draw_rect(pb, Color.GOLD, false, 2.0)
@@ -339,7 +348,7 @@ func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 				ctrl.draw_rect(r, Color.GOLD if selected_stage == (i + 1) else Color.WHITE, false, 2.0)
 				ctrl.draw_string(font, Vector2(r.position.x, r.position.y + 29), ("مرحلة " + str(i + 1)) if unlocked else "مقفول", HORIZONTAL_ALIGNMENT_CENTER, 160, 18, Color.WHITE)
 		else:
-			ctrl.draw_string(font, Vector2(310, 326), "ميداليات المرحلة: " + str(_count_done(GameManager.current_stage)) + "/3  |  الإجمالي: " + str(_count_done(0)) + "/10  |  عملات: " + str(ShopManager.get_coins()), HORIZONTAL_ALIGNMENT_CENTER, 660, 16, Color(0.75, 0.94, 1.0))
+			ctrl.draw_string(font, Vector2(310, 326), "ميداليات المرحلة: " + str(_count_done(GameManager.current_stage)) + "/" + str(4 if GameManager.current_stage == 1 else 3) + "  |  الإجمالي: " + str(_count_done(0)) + "/10  |  عملات: " + str(ShopManager.get_coins()), HORIZONTAL_ALIGNMENT_CENTER, 660, 16, Color(0.75, 0.94, 1.0))
 		var mr := Rect2(440, 378, 198, 48)
 		ctrl.draw_rect(mr, Color(0.12, 0.34, 0.58))
 		ctrl.draw_rect(mr, Color.GOLD, false, 2.0)

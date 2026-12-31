@@ -100,10 +100,13 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          sed -i 's|^version/code=.*|version/code=${{ github.run_number }}|' export_presets.cfg
+          sed -i 's|^version/name=.*|version/name="1.0.${{ github.run_number }}"|' export_presets.cfg
+          grep -n "^version/" export_presets.cfg
           mkdir -p build/pc
           godot --headless --import --quit
           godot --headless tests/TestRunner.tscn
-          godot --headless --export-debug "Android" build/FishingFrenzy.apk
+          godot --headless --export-release "Android" build/FishingFrenzy.apk
           godot --headless --export-release "Android Play Store" build/FishingFrenzy.aab
           godot --headless --export-release "Windows Desktop" build/pc/FishingFrenzy.exe
           cd build/pc && zip -r ../FishingFrenzy_PC.zip . && cd ../..

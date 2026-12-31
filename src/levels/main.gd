@@ -51,13 +51,15 @@ func _ready() -> void:
 	ctrl.draw.connect(hud._draw_ui.bind(ctrl))
 	hud.add_child(ctrl)
 	hud.start_game_requested.connect(func(s_id):
+		Engine.time_scale = 1.0
 		Engine.set_meta("selected_stage", s_id)
-		GameManager.reset_run(s_id)
-		env.set_stage_theme(s_id)
+		Engine.set_meta("auto_start_run", true)
+		get_tree().reload_current_scene()
 	)
 	hud.restart_game_requested.connect(func(s_id):
 		Engine.time_scale = 1.0
 		Engine.set_meta("selected_stage", s_id)
+		Engine.set_meta("auto_start_run", true)
 		get_tree().reload_current_scene()
 	)
 	add_child(hud)
@@ -295,8 +297,7 @@ func _on_player_grew(new_stage: int, growth: float) -> void:
 		_spawn_burst(player.global_position, Color.GOLD, 270.0, 0.80)
 		_spawn_ring(player.global_position, Color.GOLD, 125.0, 0.46, 5.5)
 		_spawn_text(player.global_position + Vector2(0, -45), "كبرت يا بطل!", Color.GOLD)
-		env.set_stage_theme(new_stage)
-		if new_stage == 3 and boss == null:
+		if GameManager.current_stage == 3 and new_stage == 3 and boss == null:
 			boss = preload("res://src/entities/bosses/BossShark.tscn").instantiate()
 			boss.setup(player)
 			boss.boss_defeated.connect(_on_boss_defeated)
