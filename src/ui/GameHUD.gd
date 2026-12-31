@@ -125,6 +125,20 @@ func _input(event: InputEvent) -> void:
 				shop_page = p_i
 				AudioManager.play_sfx("btn")
 				return
+		for i in 5:
+			var idx := shop_page * 5 + i
+			if idx >= ShopManager.SKIN_ORDER.size(): break
+			if Rect2(98 + i * 216, 206, 208, 294).has_point(pos):
+				var sid: String = ShopManager.SKIN_ORDER[idx]
+				var d: Dictionary = ShopManager.SKINS[sid]
+				if sid == ShopManager.get_active(): return
+				var was_owned := ShopManager.is_owned(sid)
+				if ShopManager.buy_or_equip(sid):
+					AudioManager.play_sfx("btn")
+					_queue_toast(("تم تجهيز: " if was_owned else "تم شراء وتجهيز: ") + String(d["name"]), Color(0.55, 1.0, 0.65) if was_owned else Color.GOLD)
+				else:
+					_queue_toast("الرصيد غير كافٍ (" + str(d["price"]) + " عملة)", Color(1.0, 0.45, 0.45))
+				return
 		if Rect2(490, 536, 300, 54).has_point(pos) or not Rect2(70, 96, 1140, 520).has_point(pos):
 			state = prev_state
 			get_tree().paused = (state != "playing")
@@ -266,11 +280,12 @@ func _draw_ui(ctrl: Control) -> void:
 			_draw_shape_icon(ctrl, String(m["shape"]), Vector2(33, ry + 11.5), 8.0, Color.GOLD if done else Color(0.75, 0.94, 1.0))
 			ctrl.draw_string(font, Vector2(47, ry + 17), String(m["title"]), HORIZONTAL_ALIGNMENT_LEFT, 166, 13, Color(0.55, 1.0, 0.65) if done else Color.WHITE)
 			ctrl.draw_string(font, Vector2(215, ry + 17), "✓" if done else (str(m["progress"]) + "/" + str(m["target"])), HORIZONTAL_ALIGNMENT_RIGHT, 56, 13, Color.GOLD if done else Color(0.85, 0.95, 1.0))
-	if toast_timer > 0.0:
-		ctrl.draw_rect(Rect2(vw * 0.5 - 230, 80, 460, 44), Color(0.08, 0.28, 0.16, 0.95))
-		ctrl.draw_rect(Rect2(vw * 0.5 - 230, 80, 460, 44), toast_col, false, 2.5)
-		ctrl.draw_string(font, Vector2(vw * 0.5 - 220, 109), toast_text, HORIZONTAL_ALIGNMENT_CENTER, 440, 19, toast_col)
 	_draw_overlays(ctrl, font, vw)
+	if toast_timer > 0.0:
+		var ty := 24.0 if state in ["shop", "missions"] else 80.0
+		ctrl.draw_rect(Rect2(vw * 0.5 - 230, ty, 460, 44), Color(0.08, 0.28, 0.16, 0.95))
+		ctrl.draw_rect(Rect2(vw * 0.5 - 230, ty, 460, 44), toast_col, false, 2.5)
+		ctrl.draw_string(font, Vector2(vw * 0.5 - 220, ty + 29.0), toast_text, HORIZONTAL_ALIGNMENT_CENTER, 440, 19, toast_col)
 
 func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 	if state == "shop":
