@@ -63,9 +63,11 @@ func _on_ach_unlocked(_id: String, title: String) -> void:
 	AudioManager.play_sfx("gold", 1.08)
 
 func _on_mission_completed(_id: String, title: String, reward: int) -> void:
+	SaveManager.data["mission_dot"] = true
 	_queue_toast("مهمة مكتملة: " + title + " (+" + str(reward) + ")", Color(0.45, 1.0, 0.58))
 
 func _on_stage_completed(st: int, sc: int) -> void:
+	Engine.set_meta("end_new_best", sc > int(SaveManager.data.get("high_score", 0)))
 	story_lines = StoryManager.OUTRO_SCENES.get(st, [])
 	story_idx = 0
 	story_after_win = true
@@ -80,6 +82,7 @@ func _on_stage_completed(st: int, sc: int) -> void:
 	get_tree().paused = true
 
 func _on_game_over(sc: int) -> void:
+	Engine.set_meta("end_new_best", sc > int(SaveManager.data.get("high_score", 0)))
 	state = "gameover"
 	end_title = "حظ أوفر يا صياد!"
 	end_sub = "نقاطك: " + str(sc) + "  |  أعلى رقم: " + str(SaveManager.data["high_score"])
