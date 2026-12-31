@@ -1,4 +1,6 @@
 extends CanvasLayer
+signal lobby_action(action: String)
+
 class_name GameHUD
 
 signal start_game_requested(stage_id: int)
@@ -177,16 +179,16 @@ func _input(event: InputEvent) -> void:
 					start_game_requested.emit(selected_stage)
 		return
 	if state == "menu":
-		if Rect2(1176, 18, 76, 44).has_point(pos):
+		if _hit["sound"].has_point(pos):
 			SaveManager.data["sound_enabled"] = not bool(SaveManager.data.get("sound_enabled", true))
 			SaveManager.save_game()
 			AudioManager.apply_sound_setting()
 			AudioManager.play_sfx("btn")
 			return
-		if Rect2(36, 210, 210, 62).has_point(pos):
+		if _hit["missions"].has_point(pos):
 			_open_missions(selected_stage)
 			return
-		if Rect2(36, 290, 210, 62).has_point(pos):
+		if _hit["shop"].has_point(pos):
 			prev_state = "menu"
 			state = "shop"
 			get_tree().paused = true
@@ -194,11 +196,11 @@ func _input(event: InputEvent) -> void:
 			return
 		var max_st := int(SaveManager.data.get("unlocked_stage", 1))
 		for i in 3:
-			if Rect2(898 + i * 116, 512, 108, 48).has_point(pos) and (i + 1) <= max_st:
+			if _hit["stage_%d" % (i + 1)].has_point(pos) and (i + 1) <= max_st:
 				selected_stage = i + 1
 				AudioManager.play_sfx("btn")
 				return
-		if Rect2(898, 574, 340, 86).has_point(pos):
+		if _hit["start"].has_point(pos):
 			state = "playing"
 			get_tree().paused = false
 			AudioManager.play_sfx("start")
@@ -414,7 +416,44 @@ func _draw_shop_modal(ctrl: Control, font: Font, vw: float) -> void:
 		var rar := String(d["rarity"])
 		var rcol := Color(1.0, 0.82, 0.2) if rar == "أسطوري" else (Color(0.75, 0.55, 1.0) if rar == "ممتاز" else (Color(0.4, 0.9, 1.0) if rar == "نادر" else Color(0.8, 0.85, 0.9)))
 		ctrl.draw_string(font, Vector2(cr.position.x + 8, cr.position.y + 22), rar, HORIZONTAL_ALIGNMENT_CENTER, 192, 13, rcol)
-		if tex_hero:
+		# ---- FF-style: player card (level/rank) ----
+	var hs := int(SaveManager.data.get("high_score", 0))
+	var lvl := 1 + hs / 100
+	var xp_in := hs % 100
+	var xp_pct := float(xp_in) / 100.0
+	var rank_name := "مبتدئ"
+	if lvl >= 20:
+		rank_name = "أسطوري"
+	elif lvl >= 15:
+		rank_name = "ذهبي"
+	elif lvl >= 10:
+		rank_name = "فضي"
+	elif lvl >= 5:
+		rank_name = "برونزي"
+	var pc := Rect2(36, 96, 260, 66)
+	ctrl.draw_rect(pc, Color(0.06, 0.16, 0.34, 0.95))
+	ctrl.draw_rect(Rect2(pc.position.x, pc.position.y, 6, pc.size.y), Color.GOLD)
+	ctrl.draw_rect(pc, Color(0.45, 0.85, 1.0), false, 2.0)
+	ctrl.draw_string(font, Vector2(pc.position.x + 18, pc.position.y + 24), "المستوى %d" % lvl, HORIZONTAL_ALIGNMENT_LEFT, 200, 16, Color.WHITE)
+	ctrl.draw_string(font, Vector2(pc.position.x + 18, pc.position.y + 44), rank_name, HORIZONTAL_ALIGNMENT_LEFT, 200, 14, Color.GOLD)
+	ctrl.draw_rect(Rect2(pc.position.x + 18, pc.position.y + 50, 224, 8), Color(0.02, 0.08, 0.16, 0.92))
+	ctrl.draw_rect(Rect2(pc.position.x + 18, pc.position.y + 50, 224 * xp_pct, 8), Color(0.35, 0.85, 1.0))
+	ctrl.draw_rect(Rect2(pc.position.x + 18, pc.position.y + 50, 224, 8), Color(0.5, 0.85, 1.0), false, 1.2)
+
+	# ---- FF-style: bubbles behind hero ----
+	for i in 10:
+		var bx := cx - 140.0 + fmod(float(i) * 27.0 + t * (22.0 + i * 3.0), 280.0)
+		var by := 560.0 - fmod(float(i) * 41.0 + t * (45.0 + i * 5.0), 460.0)
+		var br := 2.5 + float(i % 4) * 1.4
+		var alpha := 0.14 + 0.08 * sin(t * 2.0 + float(i))
+		ctrl.draw_circle(Vector2(bx, by), br, Color(0.6, 0.9, 1.0, alpha))
+	# ---- FF-style: red dot on missions if flag set ----
+	if bool(SaveManager.data.get("mission_dot", false)):
+		var mp: Vector2 = _hit["missions"].position
+		ctrl.draw_circle(Vector2(mp.x + 200, mp.y + 8), 11, Color(0.98, 0.2, 0.2))
+		ctrl.draw_circle(Vector2(mp.x + 200, mp.y + 8), 6, Color.WHITE)
+
+	if tex_hero:
 			var fi := (Time.get_ticks_msec() / 130) % 8
 			ctrl.draw_texture_rect_region(tex_hero, Rect2(cr.position.x + 54, cr.position.y + 28, 100, 100), Rect2((fi % 4) * 140, floori(fi / 4.0) * 140, 140, 140), d["tint"])
 		ctrl.draw_string(font, Vector2(cr.position.x + 6, cr.position.y + 148), String(d["name"]), HORIZONTAL_ALIGNMENT_CENTER, 196, 17, Color.GOLD if is_act else Color.WHITE)
@@ -484,8 +523,69 @@ func _draw_missions_modal(ctrl: Control, font: Font, vw: float) -> void:
 	ctrl.draw_rect(cb, Color.GOLD, false, 3.0)
 	ctrl.draw_string(font, Vector2(cb.position.x, cb.position.y + 37), "رجوع", HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color.WHITE)
 
+func _lobby_hit_rects() -> Dictionary:
+	var d := {
+		"missions": Rect2(36, 210, 210, 62),
+		"shop": Rect2(36, 290, 210, 62),
+		"sound": Rect2(1176, 18, 76, 44),
+		"start": Rect2(898, 574, 340, 86),
+	}
+	for i in 3:
+		d["stage_%d" % (i + 1)] = Rect2(898 + i * 116, 512, 108, 48)
+	return d
+
+
+func _lobby_hit(pos: Vector2) -> String:
+	var hit := _lobby_hit_rects()
+	for k in ["missions", "shop", "sound", "start"]:
+		if hit[k].has_point(pos):
+			return k
+	for i in 3:
+		var k2 := "stage_%d" % (i + 1)
+		if hit[k2].has_point(pos):
+			return k2
+	return ""
+
+
+func _gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
+		return
+	var action := _lobby_hit(event.position)
+	if action == "":
+		return
+	accept_event()
+	match action:
+		"missions":
+			if has_method("_open_missions"):
+				_open_missions()
+			else:
+				lobby_action.emit("missions")
+		"shop":
+			if has_method("_open_shop"):
+				_open_shop()
+			else:
+				lobby_action.emit("shop")
+		"sound":
+			SaveManager.data["sound_enabled"] = not bool(SaveManager.data.get("sound_enabled", true))
+			if SaveManager.has_method("save"):
+				SaveManager.save()
+			queue_redraw()
+		"start":
+			if has_method("_start_game"):
+				_start_game()
+			else:
+				lobby_action.emit("start")
+		_:
+			if action.begins_with("stage_"):
+				var n := int(action.substr(6))
+				if n <= int(SaveManager.data.get("unlocked_stage", 1)):
+					selected_stage = n
+					queue_redraw()
+
+
 func _draw_lobby_menu(ctrl: Control, font: Font, vw: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
+	var _hit := _lobby_hit_rects()
 	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.34))
 	ctrl.draw_rect(Rect2(0, 0, vw, 82), Color(0.02, 0.08, 0.20, 0.78))
 	ctrl.draw_rect(Rect2(0, 80, vw, 2.5), Color(1.0, 0.78, 0.15, 0.85))
@@ -498,8 +598,8 @@ func _draw_lobby_menu(ctrl: Control, font: Font, vw: float) -> void:
 	ctrl.draw_rect(Rect2(1002, 18, 162, 44), Color.GOLD, false, 2.0)
 	ctrl.draw_string(font, Vector2(1002, 47), "عملات " + str(ShopManager.get_coins()), HORIZONTAL_ALIGNMENT_CENTER, 162, 16, Color.GOLD)
 	var snd_on := bool(SaveManager.data.get("sound_enabled", true))
-	ctrl.draw_rect(Rect2(1176, 18, 76, 44), Color(0.12, 0.44, 0.24, 0.95) if snd_on else Color(0.55, 0.16, 0.16, 0.95))
-	ctrl.draw_rect(Rect2(1176, 18, 76, 44), Color.WHITE, false, 2.0)
+	ctrl.draw_rect(_hit["sound"], Color(0.12, 0.44, 0.24, 0.95) if snd_on else Color(0.55, 0.16, 0.16, 0.95))
+	ctrl.draw_rect(_hit["sound"], Color.WHITE, false, 2.0)
 	ctrl.draw_string(font, Vector2(1176, 47), "صوت" if snd_on else "كتم", HORIZONTAL_ALIGNMENT_CENTER, 76, 16, Color.WHITE)
 	var cx := vw * 0.5
 	var cy := 365.0 + sin(t * 2.2) * 11.0
@@ -512,24 +612,24 @@ func _draw_lobby_menu(ctrl: Control, font: Font, vw: float) -> void:
 		var f_w := float(tex_hero.get_width()) / 8.0
 		var f_h := float(tex_hero.get_height())
 		ctrl.draw_texture_rect_region(tex_hero, Rect2(cx - 130, cy - 95, 260, 190), Rect2(fi * f_w, 0, f_w, f_h))
-	ctrl.draw_rect(Rect2(36, 210, 210, 62), Color(0.07, 0.24, 0.48, 0.94))
+	ctrl.draw_rect(_hit["missions"], Color(0.07, 0.24, 0.48, 0.94))
 	ctrl.draw_rect(Rect2(36, 210, 8, 62), Color(0.3, 0.82, 1.0))
-	ctrl.draw_rect(Rect2(36, 210, 210, 62), Color(0.45, 0.85, 1.0), false, 2.0)
+	ctrl.draw_rect(_hit["missions"], Color(0.45, 0.85, 1.0), false, 2.0)
 	ctrl.draw_string(font, Vector2(54, 248), "المهمات (" + str(_count_done(0)) + "/10)", HORIZONTAL_ALIGNMENT_CENTER, 182, 19, Color.WHITE)
-	ctrl.draw_rect(Rect2(36, 290, 210, 62), Color(0.34, 0.20, 0.06, 0.94))
+	ctrl.draw_rect(_hit["shop"], Color(0.34, 0.20, 0.06, 0.94))
 	ctrl.draw_rect(Rect2(36, 290, 8, 62), Color.GOLD)
-	ctrl.draw_rect(Rect2(36, 290, 210, 62), Color.GOLD, false, 2.0)
+	ctrl.draw_rect(_hit["shop"], Color.GOLD, false, 2.0)
 	ctrl.draw_string(font, Vector2(54, 328), "المتجر (" + str(ShopManager.get_coins()) + ")", HORIZONTAL_ALIGNMENT_CENTER, 182, 19, Color.GOLD)
 	var max_st := int(SaveManager.data.get("unlocked_stage", 1))
 	for i in 3:
-		var r := Rect2(898 + i * 116, 512, 108, 48)
+		var r := _hit["stage_%d" % (i + 1)]
 		var unlocked := (i + 1) <= max_st
 		var sel := (selected_stage == (i + 1))
 		var col := Color(0.95, 0.62, 0.08, 0.96) if sel else (Color(0.08, 0.24, 0.48, 0.92) if unlocked else Color(0.16, 0.18, 0.24, 0.88))
 		ctrl.draw_rect(r, col)
 		ctrl.draw_rect(r, Color.GOLD if sel else Color(0.7, 0.85, 1.0), false, 2.5 if sel else 1.5)
 		ctrl.draw_string(font, Vector2(r.position.x, r.position.y + 31), ("مرحلة " + str(i + 1)) if unlocked else "مقفول", HORIZONTAL_ALIGNMENT_CENTER, 108, 16, Color.WHITE)
-	var pr := Rect2(898, 574, 340, 86)
+	var pr := _hit["start"]
 	var pulse := 0.5 + 0.5 * sin(t * 4.2)
 	ctrl.draw_rect(Rect2(pr.position.x - 4, pr.position.y - 4, pr.size.x + 8, pr.size.y + 8), Color(1.0, 0.78, 0.12, 0.18 + pulse * 0.18))
 	ctrl.draw_rect(pr, Color(0.98, 0.56, 0.06, 0.98))
