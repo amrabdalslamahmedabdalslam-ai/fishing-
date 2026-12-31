@@ -115,7 +115,8 @@ func _physics_process(delta: float) -> void:
 	global_position.x += dir * spd * delta
 	global_position.y += sin(time_acc * 3.8 + phase) * 24.0 * delta
 	global_position.y = clamp(global_position.y, 90.0, 665.0)
-	if global_position.x < -160.0 or global_position.x > 1440.0:
+	var vw := maxf(1280.0, get_viewport_rect().size.x if is_inside_tree() else 1280.0)
+	if global_position.x < -160.0 or global_position.x > vw + 160.0:
 		ObjectPool.release(self)
 		return
 	visual_dir = lerpf(visual_dir, dir, 1.0 - exp(-12.0 * delta))
