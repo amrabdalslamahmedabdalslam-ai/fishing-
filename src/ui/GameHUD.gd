@@ -1,5 +1,7 @@
 extends CanvasLayer
 class_name GameHUD
+const LobbyUI := preload("res://src/ui/LobbyUI.gd")
+const MenusUI := preload("res://src/ui/MenusUI.gd")
 
 signal start_game_requested(stage_id: int)
 signal restart_game_requested(stage_id: int)
@@ -126,6 +128,24 @@ func _input(event: InputEvent) -> void:
 			AudioManager.play_sfx("btn")
 		elif Rect2(vw - 146, 12, 76, 44).has_point(pos) or Rect2(14, 76, 268, 94).has_point(pos):
 			_open_missions(GameManager.current_stage)
+		return
+	if state in ["menu", "daily", "achievements", "settings"]:
+		LobbyUI.handle_input(self, pos)
+		return
+	if state == "shop":
+		MenusUI.handle_shop(self, pos)
+		return
+	if state == "missions":
+		MenusUI.handle_missions(self, pos)
+		return
+	if state == "story":
+		MenusUI.handle_story(self, pos)
+		return
+	if state == "paused":
+		MenusUI.handle_pause(self, pos)
+		return
+	if state in ["win", "gameover"]:
+		MenusUI.handle_end(self, pos)
 		return
 	if state == "shop":
 		for p_i in 2:
@@ -314,6 +334,21 @@ func _draw_ui(ctrl: Control) -> void:
 
 func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 	if state == "shop":
+		MenusUI.draw_shop(ctrl, font, vw, self)
+		return
+	if state == "missions":
+		MenusUI.draw_missions(ctrl, font, vw, self)
+		return
+	if state == "story":
+		MenusUI.draw_story(ctrl, font, vw, self)
+		return
+	if state == "paused":
+		MenusUI.draw_pause(ctrl, font, vw, self)
+		return
+	if state in ["win", "gameover"]:
+		MenusUI.draw_end(ctrl, font, vw, self)
+		return
+	if state == "shop":
 		_draw_shop_modal(ctrl, font, vw)
 		return
 	if state == "missions":
@@ -335,8 +370,11 @@ func _draw_overlays(ctrl: Control, font: Font, vw: float) -> void:
 		ctrl.draw_string(font, Vector2(470, 523), s_btn, HORIZONTAL_ALIGNMENT_CENTER, 340, 25, Color.WHITE)
 		return
 
+	if state in ["daily", "achievements", "settings"]:
+		LobbyUI.draw_modal(ctrl, font, vw, state)
+		return
 	if state == "menu":
-		_draw_lobby_menu(ctrl, font, vw)
+		LobbyUI.draw_lobby(ctrl, font, vw, self)
 		return
 	if state != "playing":
 		ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.05, 0.14, 0.84))
