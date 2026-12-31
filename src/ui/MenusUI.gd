@@ -218,3 +218,28 @@ static func draw_missions(ctrl: Control, font: Font, vw: float, hud) -> void:
 		UI.draw_panel(ctrl, br, Color(0.12, 0.46, 0.26, 0.96) if done else Color(0.09, 0.22, 0.42, 0.96), Color.GOLD if done else Color(0.45, 0.84, 1.0), 8.0, 1.6, false)
 		ctrl.draw_string(font, Vector2(br.position.x, br.position.y + 27), "مكتملة" if done else ("%d/%d  (+%d عملة)" % [prog, tgt, floori(float(mm.get("reward", 0)) / 5.0)]), HORIZONTAL_ALIGNMENT_CENTER, 246, 15, Color(0.65, 1.0, 0.72) if done else Color.GOLD)
 	UI.draw_btn(ctrl, font, Rect2(490, 574, 300, 54), "رجوع", Color(0.12, 0.28, 0.52, 0.96), Color.GOLD, Color.WHITE, 21, 12.0)
+static func draw_missions(ctrl: Control, font: Font, vw: float, hud) -> void:
+	var t: float = Time.get_ticks_msec() * 0.001; var total_done: int = int(hud._count_done(0))
+	ctrl.draw_rect(Rect2(0, 0, vw, 720), Color(0.01, 0.04, 0.12, 0.86))
+	UI.draw_panel(ctrl, Rect2(120, 72, 1040, 576), Color(0.03, 0.12, 0.27, 0.97), Color.GOLD, 18.0, 3.0, true)
+	ctrl.draw_string(font, Vector2(140, 118), "المهمات والميداليات  (%d / 10)" % total_done, HORIZONTAL_ALIGNMENT_CENTER, 1000, 27, Color.GOLD)
+	UI.draw_bar(ctrl, Rect2(340, 130, 600, 14), float(total_done) / 10.0, Color(0.32, 0.88, 1.0), Color.GOLD)
+	for i in 3:
+		var tr := Rect2(320.0 + float(i) * 220.0, 156.0, 200.0, 44.0); var act: bool = (int(hud.missions_tab) == i + 1)
+		UI.draw_btn(ctrl, font, tr, "مرحلة %d  (%d/%d)" % [i + 1, int(hud._count_done(i + 1)), hud._get_stage_missions(i + 1).size()], Color(0.95, 0.58, 0.06, 0.98) if act else Color(0.09, 0.24, 0.46, 0.95), Color.GOLD if act else Color(0.55, 0.80, 1.0), Color.WHITE, 16, 10.0, t if act else -1.0)
+	var ms: Array = hud._get_stage_missions(int(hud.missions_tab)); var gap: float = 9.0
+	var ch: float = clampf((344.0 - gap * float(maxi(0, ms.size() - 1))) / float(maxi(1, ms.size())), 54.0, 76.0)
+	for i in ms.size():
+		var mm: Dictionary = ms[i]; var ry: float = 214.0 + float(i) * (ch + gap); var done: bool = bool(mm.get("done", false))
+		var prog: int = int(mm.get("progress", 0)); var tgt: int = maxi(1, int(mm.get("target", 1)))
+		var ratio: float = 1.0 if done else clampf(float(prog) / float(tgt), 0.0, 1.0)
+		UI.draw_panel(ctrl, Rect2(158, ry, 964, ch), Color(0.06, 0.26, 0.19, 0.96) if done else Color(0.05, 0.16, 0.34, 0.95), Color.GOLD if done else Color(0.42, 0.78, 1.0), 11.0, 2.2 if done else 1.6, true)
+		ctrl.draw_circle(Vector2(204, ry + ch * 0.5), 21.0, Color(0.14, 0.44, 0.28, 0.9) if done else Color(0.08, 0.26, 0.48, 0.9))
+		hud._draw_shape_icon(ctrl, str(mm.get("shape", "")), Vector2(204, ry + ch * 0.5), 14.0, Color.GOLD if done else Color(0.75, 0.94, 1.0))
+		ctrl.draw_string(font, Vector2(242, ry + 22), str(mm.get("title", "")), HORIZONTAL_ALIGNMENT_LEFT, 590, 18, Color(0.55, 1.0, 0.65) if done else Color.WHITE)
+		ctrl.draw_string(font, Vector2(242, ry + 38), str(mm.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 590, 12, Color(0.84, 0.93, 1.0))
+		UI.draw_bar(ctrl, Rect2(242, ry + ch - 12.0, 590.0, 8.0), ratio, Color(0.35, 0.95, 0.62) if done else Color(0.28, 0.82, 1.0), Color(0.65, 0.90, 1.0))
+		var br := Rect2(856, ry + (ch - 42.0) * 0.5, 246.0, 42.0)
+		UI.draw_panel(ctrl, br, Color(0.12, 0.46, 0.26, 0.96) if done else Color(0.09, 0.22, 0.42, 0.96), Color.GOLD if done else Color(0.45, 0.84, 1.0), 8.0, 1.6, false)
+		ctrl.draw_string(font, Vector2(br.position.x, br.position.y + 27), "مكتملة" if done else ("%d/%d  (+%d عملة)" % [prog, tgt, floori(float(mm.get("reward", 0)) / 5.0)]), HORIZONTAL_ALIGNMENT_CENTER, 246, 15, Color(0.65, 1.0, 0.72) if done else Color.GOLD)
+	UI.draw_btn(ctrl, font, Rect2(490, 574, 300, 54), "رجوع", Color(0.12, 0.28, 0.52, 0.96), Color.GOLD, Color.WHITE, 21, 12.0)
