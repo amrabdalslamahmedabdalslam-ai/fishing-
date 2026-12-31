@@ -1,9 +1,9 @@
 extends Node
 class_name FishSpawner
 
-const MAX_FISH: Array[int] = [28, 36, 44]
-const INIT_FISH: Array[int] = [18, 24, 30]
-const SPAWN_CD: Array[float] = [0.60, 0.45, 0.34]
+const MAX_FISH: Array[int] = [24, 30, 36]
+const INIT_FISH: Array[int] = [16, 20, 24]
+const SPAWN_CD: Array[float] = [0.65, 0.50, 0.38]
 
 var spawn_timer := 0.0
 var player_ref: PlayerFish = null
@@ -16,12 +16,21 @@ func _vw() -> float:
 func setup(p_node: PlayerFish, container: Node) -> void:
 	player_ref = p_node
 	container_ref = container
-	spawn_timer = 0.20
+	spawn_timer = 0.25
+	var tex_cache := {}
+	for k in EnemyFish.SPECIES_DATA.keys():
+		var path := String(EnemyFish.SPECIES_DATA[k]["path"])
+		if ResourceLoader.exists(path):
+			tex_cache[k] = load(path)
+	container_ref.set_meta("_fish_tex_cache", tex_cache)
+	var sh_path := "res://assets/shaders/fish_swim.gdshader"
+	if ResourceLoader.exists(sh_path):
+		container_ref.set_meta("_fish_sh_cache", load(sh_path))
 	var f_scene := preload("res://src/entities/fish/EnemyFish.tscn")
-	ObjectPool.register_pool("enemy_fish", f_scene, 56, container_ref, 68)
+	ObjectPool.register_pool("enemy_fish", f_scene, 36, container_ref, 56)
 	var si := clampi(int(GameManager.current_stage) - 1, 0, INIT_FISH.size() - 1)
 	var safety := 0
-	while ObjectPool.get_active_count("enemy_fish") < INIT_FISH[si] and safety < 40:
+	while ObjectPool.get_active_count("enemy_fish") < INIT_FISH[si] and safety < 32:
 		spawn_one(true)
 		safety += 1
 

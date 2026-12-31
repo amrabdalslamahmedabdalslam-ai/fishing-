@@ -45,12 +45,16 @@ const SPECIES_DATA := {
 }
 
 func _ready() -> void:
-	for k in SPECIES_DATA.keys():
-		textures[k] = load(String(SPECIES_DATA[k]["path"]))
+	var p := get_parent()
+	if p and p.has_meta("_fish_tex_cache"):
+		textures = p.get_meta("_fish_tex_cache")
 	sprite = Sprite2D.new()
 	sprite.centered = true
-	sprite.show_behind_parent = false
-	var sh := load("res://assets/shaders/fish_swim.gdshader") as Shader
+	var sh: Shader = null
+	if p and p.has_meta("_fish_sh_cache"):
+		sh = p.get_meta("_fish_sh_cache") as Shader
+	elif ResourceLoader.exists("res://assets/shaders/fish_swim.gdshader"):
+		sh = load("res://assets/shaders/fish_swim.gdshader") as Shader
 	if sh:
 		fish_mat = ShaderMaterial.new()
 		fish_mat.shader = sh
@@ -78,6 +82,10 @@ func on_pool_release() -> void:
 func setup(sp_id: int, start_pos: Vector2, move_dir: float, p_node: PlayerFish) -> void:
 	species_id = clampi(sp_id, 1, 12)
 	var d: Dictionary = SPECIES_DATA[species_id]
+	if not textures.has(species_id):
+		var path := String(d["path"])
+		if ResourceLoader.exists(path):
+			textures[species_id] = load(path)
 	tier = int(d["tier"])
 	base_speed = float(d["speed"])
 	points = int(d["pts"])
@@ -104,7 +112,7 @@ func setup(sp_id: int, start_pos: Vector2, move_dir: float, p_node: PlayerFish) 
 	lunge_cd = 0.0
 	bubbles.clear()
 	if sprite:
-		sprite.texture = textures.get(species_id)
+		sprite.texture = textures.get(species_id, textures.get(1))
 		sprite.hframes = hf
 		sprite.vframes = vf
 		sprite.frame = clampi(int(anim_t), 0, maxi(0, nf - 1))
@@ -159,7 +167,7 @@ func _physics_process(delta: float) -> void:
 	global_position.x += dir * spd * delta
 	global_position.y = clampf(global_position.y + sin(time_acc * bs + phase) * ba * delta, 90.0, 665.0)
 	var vw := maxf(1280.0, get_viewport_rect().size.x if is_inside_tree() else 1280.0)
-	if global_position.x < -220.0 or global_position.x > vw + 220.0:
+	if (dir < 0.0 and global_position.x < -220.0) or (dir > 0.0 and global_position.x > vw + 220.0):
 		ObjectPool.release(self)
 		return
 	var vy := (global_position.y - prev_y) / maxf(0.001, delta)
@@ -195,7 +203,8 @@ func _physics_process(delta: float) -> void:
 	for i in range(bubbles.size() - 1, -1, -1):
 		var b: Dictionary = bubbles[i]
 		b["life"] = float(b["life"]) - delta
-		b["p"] = Vector2(b["p"]) + Vector2(-dir * 12.0 * delta, -42.0 * delta)
+		var bp: Vector2 = b["p"]
+		b["p"] = bp + Vector2(-dir * 12.0 * delta, -42.0 * delta)
 		if float(b["life"]) <= 0.0:
 			bubbles.remove_at(i)
 	queue_redraw()
@@ -209,7 +218,8 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, rad * 1.15, Color(0.0, 0.04, 0.10, 0.25))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for b in bubbles:
-		var lp: Vector2 = b["p"] - global_position
+		var bp: Vector2 = b["p"]
+		var lp: Vector2 = bp - global_position
 		var a := clampf(float(b["life"]) / 0.65, 0.0, 1.0) * 0.55
 		var rr := float(b["r"])
 		draw_arc(lp, rr, 0.0, TAU, 10, Color(0.76, 0.95, 1.0, a), 1.3, true)
